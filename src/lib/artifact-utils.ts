@@ -179,6 +179,15 @@ export function isSandboxErrorMessage(value: unknown): value is SandboxErrorMess
   return record['type'] === SANDBOX_ERROR_MESSAGE_TYPE && typeof record['message'] === 'string';
 }
 
+/**
+ * CSP for documents whose markup is fully untrusted. External network access is
+ * blocked; only inline scripts/styles and inline/blob images are allowed. The
+ * React canvas is exempt because it intentionally loads Babel/React from CDNs.
+ */
+export const SANDBOX_CSP =
+  "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';";
+const SANDBOX_CSP_META = `<meta http-equiv="Content-Security-Policy" content="${SANDBOX_CSP}">`;
+
 /** Base styles injected into every HTML preview so AI markup looks crisp immediately. */
 const PREVIEW_BASE_STYLES = `
   :root { color-scheme: light; }
@@ -204,7 +213,7 @@ const PREVIEW_BASE_STYLES = `
  * which gives generated scripts a unique opaque origin that cannot reach the host.
  */
 export function buildHtmlSrcDoc(content: string): string {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${PREVIEW_BASE_STYLES}</style></head><body>${content}</body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${SANDBOX_CSP_META}<meta name="viewport" content="width=device-width, initial-scale=1"><style>${PREVIEW_BASE_STYLES}</style></head><body>${content}</body></html>`;
 }
 
 const CHECKER_GRID = `
@@ -221,7 +230,7 @@ const CHECKER_GRID = `
 /** Centers SVG output on a responsive canvas, optionally over a transparency grid. */
 export function buildSvgSrcDoc(content: string, showGrid: boolean): string {
   const background = showGrid ? CHECKER_GRID : 'background: #ffffff;';
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${SANDBOX_CSP_META}<style>
     html, body { margin: 0; height: 100%; }
     body { ${background} display: flex; align-items: center; justify-content: center; padding: 24px; }
     body > svg { width: 100%; height: 100%; max-width: 100%; max-height: 100%; }

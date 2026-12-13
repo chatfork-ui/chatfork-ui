@@ -1,4 +1,8 @@
 import type { ChatTreeState } from '../../types/chat';
+import { isChatTreeState, isTreePayloadTooLarge } from '../tree-payload';
+
+// Re-exported so adapter consumers keep the original import path.
+export { isChatTreeState } from '../tree-payload';
 
 /**
  * Provider-agnostic persistence for conversation trees.
@@ -14,19 +18,6 @@ export interface ChatStorageAdapter {
   save(conversationId: string, state: ChatTreeState): Promise<void>;
   /** Optional hard delete; the UI never requires it, so adapters may omit it. */
   delete?(conversationId: string): Promise<void>;
-}
-
-/** Shallow shape guard for untrusted payloads coming back from a storage provider. */
-export function isChatTreeState(value: unknown): value is ChatTreeState {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
-  const record = value as Record<string, unknown>;
-  const nodes = record['nodes'];
-  return (
-    typeof nodes === 'object' && nodes !== null && !Array.isArray(nodes) &&
-    Array.isArray(record['rootIds']) &&
-    (record['activeLeafId'] === null || typeof record['activeLeafId'] === 'string') &&
-    (record['activeArtifactId'] === null || typeof record['activeArtifactId'] === 'string')
-  );
 }
 
 /** Trees are plain JSON data; the round-trip prevents callers from mutating a store by reference. */
@@ -101,7 +92,7 @@ export function createLocalStorageAdapter(prefix = 'chatfork:'): LocalStorageAda
       if (typeof window === 'undefined') return null;
       try {
         const raw = window.localStorage.getItem(keyFor(conversationId));
-        if (raw === null) return null;
+        if (raw === null || isTreePayloadTooLarge(raw)) return null;
         const parsed: unknown = JSON.parse(raw);
         return isChatTreeState(parsed) ? parsed : null;
       } catch {

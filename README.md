@@ -397,7 +397,7 @@ ChatFork ships two discovery files at the site root so coding agents can install
 
 Point your agent at either file, or add `https://chatfork-ui.github.io/chatfork-ui/llms.txt` as a documentation source in Cursor, Claude Code, Windsurf or OpenCode. Both describe the same three-step path: `npx shadcn@latest add …` → `useChatTree` + `ChatWorkspace` → `streamToChatTree` with `<artifact>` tags.
 
-**Security note:** the sandboxed iframe grants `allow-scripts` but never `allow-same-origin`. Adding both would let generated code reach the host origin — don't.
+**Security note:** the sandboxed iframe grants `allow-scripts` but never `allow-same-origin`. Adding both would let generated code reach the host origin — don't. HTML/SVG previews also inject a `Content-Security-Policy` that blocks external network access; share links reject prototype-polluting keys and payloads over 2 MB; the composer caps attachments at 8 files / 10 MB each.
 
 ---
 

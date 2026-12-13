@@ -1,7 +1,11 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Attachment } from '../../types/chat';
-import { PromptInput } from './prompt-input';
+import {
+  MAX_ATTACHMENT_BYTES,
+  MAX_ATTACHMENT_COUNT,
+  PromptInput,
+} from './prompt-input';
 
 // Vitest runs with globals: false, so RTL auto-cleanup must be registered explicitly.
 afterEach(cleanup);
@@ -76,5 +80,33 @@ describe('PromptInput attachments', () => {
     });
 
     expect(screen.getByRole('list', { name: 'Attachments' }).textContent).toContain('dropped.json');
+  });
+
+  it('skips files over 10 MB and explains why', () => {
+    const oversized = new File(['tiny'], 'huge.png', { type: 'image/png' });
+    Object.defineProperty(oversized, 'size', { value: MAX_ATTACHMENT_BYTES + 1 });
+
+    renderInput();
+    fireEvent.change(screen.getByLabelText('File picker'), { target: { files: [oversized] } });
+
+    expect(screen.queryByRole('list', { name: 'Attachments' })).toBeNull();
+    expect(screen.getByRole('alert').textContent).toContain('huge.png');
+    expect(screen.getByRole('alert').textContent).toContain('10 MB');
+  });
+
+  it('caps the attachment count and keeps only the first allowed files', () => {
+    const files = Array.from(
+      { length: MAX_ATTACHMENT_COUNT + 1 },
+      (_, index) => new File(['data'], `file-${index}.txt`, { type: 'text/plain' }),
+    );
+
+    renderInput();
+    fireEvent.change(screen.getByLabelText('File picker'), { target: { files } });
+
+    const list = screen.getByRole('list', { name: 'Attachments' });
+    expect(list.children).toHaveLength(MAX_ATTACHMENT_COUNT);
+    expect(list.textContent).toContain('file-0.txt');
+    expect(list.textContent).not.toContain(`file-${MAX_ATTACHMENT_COUNT}.txt`);
+    expect(screen.getByRole('alert').textContent).toContain(`${MAX_ATTACHMENT_COUNT} files`);
   });
 });

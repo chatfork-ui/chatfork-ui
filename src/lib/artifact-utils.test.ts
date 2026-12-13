@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Artifact } from '../types/chat';
 import {
+  SANDBOX_CSP,
   SANDBOX_ERROR_MESSAGE_TYPE,
   SANDBOX_RUNTIME_TIMEOUT_MESSAGE,
   buildHtmlSrcDoc,
@@ -55,6 +56,21 @@ describe('artifact-utils', () => {
 
     expect(buildSvgSrcDoc('<svg></svg>', true)).toContain('background-image');
     expect(buildSvgSrcDoc('<svg></svg>', false)).not.toContain('background-image');
+  });
+
+  it('locks untrusted HTML/SVG documents behind a network-blocking CSP', () => {
+    const html = buildHtmlSrcDoc('<h1>Hi</h1>');
+    const svg = buildSvgSrcDoc('<svg></svg>', true);
+    const expected = `<meta http-equiv="Content-Security-Policy" content="${SANDBOX_CSP}">`;
+
+    expect(html).toContain(expected);
+    expect(svg).toContain(expected);
+    expect(html.indexOf(expected)).toBeLessThan(html.indexOf('<style>'));
+    expect(svg.indexOf(expected)).toBeLessThan(svg.indexOf('<style>'));
+    expect(SANDBOX_CSP).toContain("default-src 'none'");
+    expect(SANDBOX_CSP).toContain("script-src 'unsafe-inline'");
+    expect(SANDBOX_CSP).toContain('img-src data: blob:');
+    expect(SANDBOX_CSP).toContain("connect-src 'none'");
   });
 
   it('opens only TSX/JSX code artifacts on a live Preview tab', () => {

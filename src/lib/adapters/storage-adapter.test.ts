@@ -59,6 +59,21 @@ describe('isChatTreeState', () => {
     expect(isChatTreeState({ nodes: {}, rootIds: 'nope' })).toBe(false);
     expect(isChatTreeState({ nodes: {}, rootIds: [], activeLeafId: 7, activeArtifactId: null })).toBe(false);
   });
+
+  it('rejects dangerous keys at any depth without polluting object prototypes', () => {
+    const polluted = JSON.parse(
+      '{"nodes":{},"rootIds":[],"activeLeafId":null,"activeArtifactId":null,"__proto__":{"polluted":true}}',
+    ) as unknown;
+    expect(isChatTreeState(polluted)).toBe(false);
+
+    const nested = JSON.parse(
+      '{"nodes":{"n1":{"id":"n1","parentId":null,"childrenIds":[],"role":"user","content":"nested","createdAt":1,"metadata":{"status":"completed","prototype":{"polluted":true}}}},"rootIds":["n1"],"activeLeafId":"n1","activeArtifactId":null}',
+    ) as unknown;
+    expect(isChatTreeState(nested)).toBe(false);
+
+    const probe: Record<string, unknown> = {};
+    expect(probe['polluted']).toBeUndefined();
+  });
 });
 
 describe('createMemoryAdapter', () => {
@@ -196,6 +211,20 @@ describe('createRestApiAdapter', () => {
 
     await expect(adapter.load('c1')).rejects.toThrow('Invalid conversation payload');
     expect(onError).toHaveBeenCalledOnce();
+
+    const hostile = createRestApiAdapter({
+      baseUrl: '/api/conversations',
+      fetchImpl: () =>
+        Promise.resolve(
+          jsonResponse(
+            200,
+            JSON.parse(
+              '{"nodes":{},"rootIds":[],"activeLeafId":null,"activeArtifactId":null,"constructor":{"prototype":{"polluted":true}}}',
+            ) as unknown,
+          ),
+        ),
+    });
+    await expect(hostile.load('c1')).rejects.toThrow('Invalid conversation payload');
   });
 });
 

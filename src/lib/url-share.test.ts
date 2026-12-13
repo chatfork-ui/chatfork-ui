@@ -6,6 +6,44 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChatTreeState } from '../types/chat';
 import { buildShareUrl, decodeTreeFromHash, encodeTreeToHash } from './url-share';
 
+function bytesToBase64Url(bytes: Uint8Array): string {
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function textToBase64Url(text: string): string {
+  return bytesToBase64Url(new TextEncoder().encode(text));
+}
+
+async function gzipText(text: string): Promise<Uint8Array> {
+  const source = new ReadableStream<BufferSource>({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(text));
+      controller.close();
+    },
+  });
+  // Node's stream/web types and the DOM Web Streams types structurally differ.
+  const transform = new NodeCompressionStream('gzip') as unknown as ReadableWritablePair<
+    Uint8Array,
+    BufferSource
+  >;
+  const reader = source.pipeThrough(transform).getReader();
+  const chunks: Uint8Array[] = [];
+  for (;;) {
+    const result = await reader.read();
+    if (result.done) break;
+    chunks.push(result.value);
+  }
+  const output = new Uint8Array(chunks.reduce((total, chunk) => total + chunk.length, 0));
+  let offset = 0;
+  for (const chunk of chunks) {
+    output.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return output;
+}
+
 function makeTree(): ChatTreeState {
   return {
     nodes: {
@@ -82,6 +120,40 @@ describe('url-share', () => {
     vi.stubGlobal('DecompressionStream', undefined);
     const garbage = btoa('{"nodes":[]}').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     expect(await decodeTreeFromHash(`cf=u${garbage}`)).toBeNull();
+  });
+
+  it('rejects prototype-polluting keys anywhere in a share payload', async () => {
+    vi.stubGlobal('CompressionStream', undefined);
+    vi.stubGlobal('DecompressionStream', undefined);
+    const rootKey = JSON.stringify(makeTree()).replace(
+      '{"nodes"',
+      '{"__proto__":{"polluted":true},"nodes"',
+    );
+    const nestedKey = JSON.stringify(makeTree()).replace(
+      '"metadata":{"status":"completed"}',
+      '"metadata":{"status":"completed","constructor":{"prototype":{"polluted":true}}}',
+    );
+
+    expect(await decodeTreeFromHash(`cf=u${textToBase64Url(rootKey)}`)).toBeNull();
+    expect(await decodeTreeFromHash(`cf=u${textToBase64Url(nestedKey)}`)).toBeNull();
+    expect(({} as Record<string, unknown>)['polluted']).toBeUndefined();
+  });
+
+  it('rejects oversized plain and compressed payloads before hydration', async () => {
+    const tree = makeTree();
+    tree.nodes['n1']!.content = 'x'.repeat(2 * 1024 * 1024 + 1);
+    const json = JSON.stringify(tree);
+
+    vi.stubGlobal('CompressionStream', undefined);
+    vi.stubGlobal('DecompressionStream', undefined);
+    expect(await decodeTreeFromHash(`cf=u${textToBase64Url(json)}`)).toBeNull();
+    await expect(encodeTreeToHash(tree)).rejects.toThrow('share limit');
+
+    vi.stubGlobal('CompressionStream', NodeCompressionStream);
+    vi.stubGlobal('DecompressionStream', NodeDecompressionStream);
+    const zipped = await gzipText(json);
+    expect(zipped.byteLength).toBeLessThan(64 * 1024); // tiny bomb, huge expansion
+    expect(await decodeTreeFromHash(`cf=g${bytesToBase64Url(zipped)}`)).toBeNull();
   });
 
   it('builds an absolute share URL while preserving the query string', async () => {

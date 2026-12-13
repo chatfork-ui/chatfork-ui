@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Copy, GitBranch, GitFork, RotateCcw, Share2, Terminal } from 'lucide-react';
-import { BranchTreeModal } from './components/chat/branch-tree-modal';
 import { ChatWorkspace } from './components/chat/chat-workspace';
 import { ConversationSidebar, type ConversationSummary } from './components/chat/conversation-sidebar';
 import { ThemeCustomizer } from './components/chat/theme-customizer';
@@ -23,6 +22,13 @@ import {
 import { cn } from './lib/utils';
 import { buildShareUrl, decodeTreeFromHash } from './lib/url-share';
 import type { ChatNode, ChatTreeState } from './types/chat';
+
+/** Tree-map layout math and modal chrome load only when the map is opened. */
+const BranchTreeModal = lazy(() =>
+  import('./components/chat/branch-tree-modal').then((module) => ({
+    default: module.BranchTreeModal,
+  })),
+);
 
 const REGISTRY_URL = 'https://chatfork-ui.github.io/chatfork-ui/r/chatfork-ui.json';
 const INSTALL_COMMAND = `npx shadcn@latest add ${REGISTRY_URL}`;
@@ -320,17 +326,21 @@ function Playground({
         initialAttachments={[createSampleAttachment()]}
         onFixError={(message) => chat.sendMessage(buildFixPrompt(message))}
       />
-      <BranchTreeModal
-        state={chat.state}
-        activeThread={chat.activeThread}
-        isOpen={treeMapOpen}
-        onClose={() => setTreeMapOpen(false)}
-        exportJson={chat.exportTreeJson()}
-        onSelectNode={(nodeId) => {
-          chat.setActiveLeaf(nodeId);
-          setTreeMapOpen(false);
-        }}
-      />
+      {treeMapOpen && (
+        <Suspense fallback={null}>
+          <BranchTreeModal
+            state={chat.state}
+            activeThread={chat.activeThread}
+            isOpen={treeMapOpen}
+            onClose={() => setTreeMapOpen(false)}
+            exportJson={chat.exportTreeJson()}
+            onSelectNode={(nodeId) => {
+              chat.setActiveLeaf(nodeId);
+              setTreeMapOpen(false);
+            }}
+          />
+        </Suspense>
+      )}
     </>
   );
 }

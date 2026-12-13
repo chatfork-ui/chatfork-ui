@@ -106,11 +106,12 @@ describe('ChatWorkspace', () => {
     expect(screen.getByText('Here is your artifact.')).toBeTruthy();
   });
 
-  it('opens an artifact card in the side-by-side canvas', () => {
+  it('opens an artifact card in the lazy-loaded side-by-side canvas', async () => {
     const { container } = render(<Harness />);
 
     fireEvent.click(screen.getByRole('button', { name: /WelcomeCard\.html/ }));
 
+    expect(await screen.findByRole('tab', { name: 'Preview' })).toBeTruthy();
     expect(container.querySelector('aside')).not.toBeNull();
     expect(screen.getByRole('tab', { name: 'Preview' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.getByRole('button', { name: /WelcomeCard\.html/ }).getAttribute('aria-pressed')).toBe('true');

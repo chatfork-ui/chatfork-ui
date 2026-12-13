@@ -1,10 +1,22 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { ArrowDown, Sparkles } from 'lucide-react';
 import type { QuickAction, SlashCommand } from '../../lib/demo-responses';
 import type { Artifact, Attachment, BranchInfo, ChatNode } from '../../types/chat';
-import { ArtifactPanel } from './artifact-panel';
 import { MessageBubble } from './message-bubble';
 import { PromptInput } from './prompt-input';
+
+/** The canvas ships in its own chunk: most sessions never open an artifact. */
+const ArtifactPanel = lazy(() =>
+  import('./artifact-panel').then((module) => ({ default: module.ArtifactPanel })),
+);
 
 export interface ChatWorkspaceProps {
   thread: readonly ChatNode[];
@@ -179,7 +191,24 @@ export function ChatWorkspace({
           />
         </section>
 
-        <ArtifactPanel artifact={activeArtifact} onClose={onCloseArtifact} onFixError={onFixError} />
+        {activeArtifact !== null && (
+          <Suspense
+            fallback={
+              <aside
+                aria-label="Artifact canvas loading"
+                className="hidden h-full w-[40vw] shrink-0 items-center justify-center border-l border-white/10 bg-neutral-900 text-xs text-neutral-500 lg:flex"
+              >
+                Loading canvas…
+              </aside>
+            }
+          >
+            <ArtifactPanel
+              artifact={activeArtifact}
+              onClose={onCloseArtifact}
+              onFixError={onFixError}
+            />
+          </Suspense>
+        )}
       </div>
     </div>
   );

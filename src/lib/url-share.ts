@@ -1,4 +1,9 @@
 import type { ChatTreeState } from '../types/chat';
+import {
+  MAX_TREE_PAYLOAD_BYTES,
+  isChatTreeState,
+  isTreePayloadTooLarge,
+} from './tree-payload';
 
 /**
  * Zero-backend conversation sharing. The whole tree is serialized into the URL
@@ -9,19 +14,6 @@ import type { ChatTreeState } from '../types/chat';
 const SHARE_PREFIX = 'cf=';
 const COMPRESSED_FLAG = 'g';
 const PLAIN_FLAG = 'u';
-
-/** Shallow validation is enough to reject corrupt or hostile hash payloads. */
-function isChatTreeState(value: unknown): value is ChatTreeState {
-  if (typeof value !== 'object' || value === null) return false;
-  const record = value as Record<string, unknown>;
-  const nodes = record['nodes'];
-  return (
-    typeof nodes === 'object' && nodes !== null && !Array.isArray(nodes) &&
-    Array.isArray(record['rootIds']) &&
-    (record['activeLeafId'] === null || typeof record['activeLeafId'] === 'string') &&
-    (record['activeArtifactId'] === null || typeof record['activeArtifactId'] === 'string')
-  );
-}
 
 function bytesToBase64Url(bytes: Uint8Array): string {
   let binary = '';
@@ -45,8 +37,16 @@ interface ByteTransform {
   writable: WritableStream<BufferSource>;
 }
 
-/** Pipes a byte array through a Web Streams transform and collects the result. */
-async function transformBytes(bytes: Uint8Array, transform: ByteTransform): Promise<Uint8Array> {
+/**
+ * Pipes a byte array through a Web Streams transform and collects the result.
+ * Stops as soon as the output budget is exceeded so a gzip bomb cannot force a
+ * multi-megabyte allocation before validation.
+ */
+async function transformBytes(
+  bytes: Uint8Array,
+  transform: ByteTransform,
+  maxBytes: number = MAX_TREE_PAYLOAD_BYTES,
+): Promise<Uint8Array | null> {
   const source = new ReadableStream<BufferSource>({
     start(controller) {
       // Copy into an ArrayBuffer-backed view; Uint8Array<ArrayBufferLike> is not
@@ -62,6 +62,10 @@ async function transformBytes(bytes: Uint8Array, transform: ByteTransform): Prom
   for (;;) {
     const result = await reader.read();
     if (result.done) break;
+    if (total + result.value.length > maxBytes) {
+      await reader.cancel();
+      return null;
+    }
     chunks.push(result.value);
     total += result.value.length;
   }
@@ -77,11 +81,17 @@ async function transformBytes(bytes: Uint8Array, transform: ByteTransform): Prom
 
 /** Encodes a tree as a hash fragment body (no leading `#`). */
 export async function encodeTreeToHash(state: ChatTreeState): Promise<string> {
-  const bytes = new TextEncoder().encode(JSON.stringify(state));
+  const json = JSON.stringify(state);
+  if (isTreePayloadTooLarge(json)) {
+    throw new Error(`Conversation exceeds the ${MAX_TREE_PAYLOAD_BYTES}-byte share limit`);
+  }
+  const bytes = new TextEncoder().encode(json);
   if (typeof CompressionStream === 'function') {
     try {
       const zipped = await transformBytes(bytes, new CompressionStream('gzip'));
-      return `${SHARE_PREFIX}${COMPRESSED_FLAG}${bytesToBase64Url(zipped)}`;
+      if (zipped !== null) {
+        return `${SHARE_PREFIX}${COMPRESSED_FLAG}${bytesToBase64Url(zipped)}`;
+      }
     } catch {
       // Compression is an optimization only; fall back to the portable encoding.
     }
@@ -98,15 +108,21 @@ export async function decodeTreeFromHash(hash: string): Promise<ChatTreeState | 
   const flag = payload[0];
   const encoded = payload.slice(1);
   if (flag !== COMPRESSED_FLAG && flag !== PLAIN_FLAG) return null;
-  if (encoded === '') return null;
+  if (encoded === '' || encoded.length > MAX_TREE_PAYLOAD_BYTES * 2) return null;
 
   try {
     let bytes = base64UrlToBytes(encoded);
     if (flag === COMPRESSED_FLAG) {
       if (typeof DecompressionStream !== 'function') return null;
-      bytes = await transformBytes(bytes, new DecompressionStream('gzip'));
+      const decompressed = await transformBytes(bytes, new DecompressionStream('gzip'));
+      if (decompressed === null) return null;
+      bytes = decompressed;
     }
-    const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    if (bytes.byteLength > MAX_TREE_PAYLOAD_BYTES) return null;
+
+    const text = new TextDecoder().decode(bytes);
+    if (isTreePayloadTooLarge(text)) return null;
+    const parsed: unknown = JSON.parse(text);
     return isChatTreeState(parsed) ? parsed : null;
   } catch {
     return null;

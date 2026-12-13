@@ -16,6 +16,11 @@ import {
 import { cn } from '../../lib/utils';
 import type { Attachment } from '../../types/chat';
 
+/** Guardrails for user-supplied files; large batches otherwise freeze the browser. */
+export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+export const MAX_ATTACHMENT_COUNT = 8;
+const MAX_ATTACHMENT_SIZE_LABEL = '10 MB';
+
 export interface PromptInputProps {
   /** Text is passed separately from attachments so adapters stay in control of the payload. */
   onSend: (content: string, attachments: readonly Attachment[]) => void;
@@ -43,6 +48,7 @@ export function PromptInput({
     ...(initialAttachments ?? []),
   ]);
   const [isDragging, setIsDragging] = useState(false);
+  const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -58,12 +64,57 @@ export function PromptInput({
 
   const addFiles = (files: readonly File[]): void => {
     if (files.length === 0) return;
-    const additions = files.map(attachmentFromFile);
-    setAttachments((current) => [...current, ...additions]);
+
+    const slots = Math.max(0, MAX_ATTACHMENT_COUNT - attachments.length);
+    if (slots === 0) {
+      setAttachmentError(
+        `You can attach up to ${MAX_ATTACHMENT_COUNT} files. Remove one to add another.`,
+      );
+      return;
+    }
+
+    const accepted: File[] = [];
+    const oversized: File[] = [];
+    let overflow = 0;
+    for (const file of files) {
+      if (file.size > MAX_ATTACHMENT_BYTES) {
+        oversized.push(file);
+      } else if (accepted.length >= slots) {
+        overflow += 1;
+      } else {
+        accepted.push(file);
+      }
+    }
+
+    if (accepted.length > 0) {
+      setAttachments((current) => [
+        ...current,
+        ...accepted.map((file) => attachmentFromFile(file)),
+      ]);
+    }
+
+    const messages: string[] = [];
+    if (oversized.length > 0) {
+      const preview = oversized
+        .slice(0, 2)
+        .map((file) => `${file.name || 'file'} (${formatAttachmentSize(file.size)})`)
+        .join(', ');
+      const remainder = oversized.length > 2 ? ` and ${oversized.length - 2} more` : '';
+      messages.push(
+        `${preview}${remainder} exceed ${MAX_ATTACHMENT_SIZE_LABEL} and were skipped.`,
+      );
+    }
+    if (overflow > 0) {
+      messages.push(
+        `Attachment limit is ${MAX_ATTACHMENT_COUNT} files — ${overflow} skipped.`,
+      );
+    }
+    setAttachmentError(messages.length === 0 ? null : messages.join(' '));
   };
 
   const removeAttachment = (id: string): void => {
     setAttachments((current) => current.filter((attachment) => attachment.id !== id));
+    setAttachmentError(null);
   };
 
   const handleSend = (): void => {
@@ -72,6 +123,7 @@ export function PromptInput({
     onSend(value, attachments);
     setDraft('');
     setAttachments([]);
+    setAttachmentError(null);
     setActiveIndex(0);
     setPaletteOpen(false);
   };
@@ -226,6 +278,15 @@ export function PromptInput({
           </div>
         )}
 
+        {attachmentError !== null && (
+          <p
+            role="alert"
+            className="px-2 pb-1 text-[11px] leading-4 text-amber-300"
+          >
+            {attachmentError}
+          </p>
+        )}
+
         <div className="flex items-end gap-2">
           <input
             ref={fileInputRef}
@@ -288,7 +349,10 @@ export function PromptInput({
         </div>
 
         <div className="flex items-center justify-between px-3 pt-1 text-[10px] text-neutral-600">
-          <span>Enter to send · Shift+Enter for newline · drop or paste images</span>
+          <span>
+            Enter to send · Shift+Enter for newline · up to {MAX_ATTACHMENT_COUNT} files,{' '}
+            {MAX_ATTACHMENT_SIZE_LABEL} each
+          </span>
           <span className="flex items-center gap-1">
             <Command className="size-3" aria-hidden="true" />/ for commands
           </span>
