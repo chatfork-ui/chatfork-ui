@@ -1,77 +1,104 @@
-# ChatFork UI
+<p align="center">
+  <img src="docs/media/social-banner.png" alt="ChatFork UI v1.4.0 — zero-lock-in branching chat and live React artifacts" width="100%" />
+</p>
 
-**Zero-lock-in branching chat and Claude-style live artifacts for React.**
-A shadcn-compatible UI registry you own: copy the source into your app, bring any LLM provider.
+<h1 align="center">ChatFork UI</h1>
 
-[![MIT](https://img.shields.io/badge/license-MIT-818cf8)](https://opensource.org/license/mit)
-[![React 19](https://img.shields.io/badge/React-19-61dafb)](https://react.dev)
-[![Tailwind CSS v4](https://img.shields.io/badge/Tailwind-v4-38bdf8)](https://tailwindcss.com)
-[![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178c6)](https://www.typescriptlang.org)
+<p align="center">
+  <strong>Zero-lock-in branching chat &amp; live React artifacts for React.</strong><br />
+  A shadcn-compatible UI registry you own: copy the source, bring any LLM provider.
+</p>
+
+<p align="center">
+  <a href="https://opensource.org/license/mit"><img src="https://img.shields.io/badge/license-MIT-818cf8" alt="MIT license" /></a>
+  <a href="https://react.dev"><img src="https://img.shields.io/badge/React-19-61dafb" alt="React 19" /></a>
+  <a href="https://tailwindcss.com"><img src="https://img.shields.io/badge/Tailwind-v4-38bdf8" alt="Tailwind CSS v4" /></a>
+  <a href="https://www.typescriptlang.org"><img src="https://img.shields.io/badge/TypeScript-strict-3178c6" alt="Strict TypeScript" /></a>
+</p>
+
+<p align="center">
+  <a href="#quick-install"><strong>Get started</strong></a> ·
+  <a href="#docs-guides"><strong>Docs guides</strong></a> ·
+  <a href="https://github.com/chatfork-ui/chatfork-ui"><strong>GitHub</strong></a>
+</p>
 
 <br />
 
-ChatFork models a conversation as a **tree**, not a list, and renders generated code/HTML/SVG/Markdown in a **sandboxed artifact canvas**. It ships as source files, not a runtime dependency — there is no SDK, no hosted service and no vendor lock-in.
+ChatFork models a conversation as a **tree**, not a list, and renders generated TSX/JSX in an **opaque-origin sandbox**. It ships as source files — no SDK, no hosted service, no vendor lock-in.
 
 ## See it in action
 
 <p align="center">
-  <img src="docs/media/hero-playground.png" alt="ChatFork UI playground with branching chat beside a live React pricing component rendered in the artifact sandbox" width="100%" />
+  <video src="docs/media/chatfork-demo.mp4" controls muted playsinline width="100%"></video>
 </p>
 
-<video src="docs/media/chatfork-demo.mp4" controls muted playsinline width="100%"></video>
-
 <p align="center">
-  <sub>29-second walkthrough: live React preview → runtime error → one-click Fix with AI → unified diff → branch and Tree Map → accent themes. <a href="docs/media/chatfork-demo.webm">WebM version</a></sub>
+  <sub>29-second walkthrough: Welcome Grid → live React artifact → Fix with AI → unified Diff → multi-file ZIP → Arena &amp; Tree Map → light/dark and accent themes. <a href="docs/media/chatfork-demo.webm">WebM version</a></sub>
 </p>
 
 <table>
   <tr>
     <td width="50%" valign="top">
+      <img src="docs/media/hero-playground.png" alt="ChatFork UI playground with branching chat beside a live React pricing component" width="100%" />
+      <p align="center"><sub>Live React artifact in the split-screen canvas</sub></p>
+    </td>
+    <td width="50%" valign="top">
       <img src="docs/media/code-diff-view.png" alt="Unified diff tab showing added and removed lines between artifact revisions" width="100%" />
       <p align="center"><sub>Unified diff across artifact revisions</sub></p>
     </td>
-    <td width="50%" valign="top">
-      <img src="docs/media/branch-tree-map.png" alt="Interactive conversation tree map with a newly created branch highlighted" width="100%" />
-      <p align="center"><sub>Interactive Tree Map with a new branch</sub></p>
+  </tr>
+  <tr>
+    <td valign="top">
+      <img src="docs/media/branch-tree-map.png" alt="Interactive conversation tree map with three branches" width="100%" />
+      <p align="center"><sub>Interactive Tree Map with live branches</sub></p>
+    </td>
+    <td valign="top">
+      <img src="docs/media/arena-compare.png" alt="Model arena comparing two sibling assistant replies side by side" width="100%" />
+      <p align="center"><sub>Model Arena with side-by-side replies</sub></p>
     </td>
   </tr>
 </table>
 
 ---
 
-## Features
+## Why ChatFork UI?
 
-- **Conversation branching** — editing a message creates a sibling instead of overwriting history. Move between timelines with the `< 1 / 2 >` pill.
-- **Live artifacts** — Claude-style split-screen canvas with Preview/Code tabs, version badges, copy and download.
-- **Copyable inline code** — fenced code blocks in assistant replies get a language header and one-click Copy with checkmark feedback.
-- **Rich attachments** — file picker, drag-and-drop and clipboard image paste; images, video, audio and files get removable chips, and messages render image thumbnails, native `<video>`/`<audio>` players or file pills. Attachment-only sends work with an empty draft, and staged `blob:` URLs are revoked when a chip is removed. URLs are allow-listed before reaching `src`/`href`.
-- **Collapsible reasoning** — an optional `reasoning` trace renders as a `"Thought for X.Xs"` accordion above the answer, auto-expanded while streaming and folded away on completion.
-- **Conversation sidebar** — optional collapsible thread rail with New Chat, active-thread highlight and delete action, so a complete multi-thread app ships out of the box.
-- **Live React artifacts** — TSX/JSX code compiles in-browser (Babel + React 19 + Tailwind) inside the opaque-origin iframe; a 12-second watchdog reports missing runtime assets instead of hanging on a shimmer. Python/SQL/JSON stay in the line-numbered code viewer.
-- **Runtime error recovery** — `window.onerror`, rejected promises and React render errors post a structured sandbox message; a bottom banner offers **Fix with AI** to send a repair prompt.
-- **Shareable links** — the whole conversation tree is gzip-compressed into the URL fragment, so one copied link restores every branch and artifact with zero backend.
-- **Secure by construction** — HTML/SVG render in an `<iframe sandbox="allow-scripts">` with an opaque origin; Markdown is parsed into React nodes (no `dangerouslySetInnerHTML`), and unsafe link schemes are downgraded.
-- **Provider-agnostic** — the headless `useChatTree` engine speaks plain node data. OpenAI, Gemini, Vercel AI SDK or a custom REST/SSE endpoint all normalize at the edge.
-- **Zero-config persistence** — `useChatTree({ persistKey })` hydrates and mirrors the whole tree to `localStorage`, safe under SSR, denied storage and corrupt JSON.
-- **Pluggable database adapters** — a Better-Auth-style `ChatStorageAdapter` contract with zero-dependency localStorage, REST and in-memory implementations; `isSyncing` / `syncError` power cloud-sync indicators without adding a database runtime to the core.
-- **Multi-file project artifacts** — one artifact can carry `files: ArtifactFile[]` (e.g. `App.tsx`, `useCounter.ts`, `styles.css`); switch files in the canvas, inspect Code/Diff per file, and download the whole bundle as a dependency-free ZIP. `content` stays the primary file, so every single-file consumer keeps working.
-- **Artifact version history & diff** — revisions bump `v1 → v2` and keep `previousContent`; a GitHub-style unified **Diff** tab shows `+added / −removed` with a pure LCS engine. Bundles snapshot `previousFiles` per revision.
-- **Model arena** — assistant replies with sibling branches get an inline **Arena Compare** toggle: two columns with model and `tok/s`, plus **Pick Winner** to switch the active branch.
-- **Conversation Tree Map** — an interactive node graph with active-path highlighting and keyboard focus trapping/restoration; click any node to jump straight to that branch, or download the graph with **Export JSON**.
-- **Light & dark mode** — a Sun/Moon toggle with `localStorage` persistence and system-preference fallback. One root attribute remaps the entire neutral ramp; accents stay vivid in both themes, with text shades darkened on light surfaces.
-- **Instant conversation search** — filter the thread rail by title or preview text as you type, with a clear button and an empty state.
-- **Live accent customizer** — a Palette popover with five presets (Indigo, Emerald, Violet, Rose, Monochrome) applied through CSS custom properties, plus a one-click CSS snippet copy.
-- **Chat Settings modal** — an accessible `⚙️` dialog (Escape, focus trap, focus restoration) with Model & Instructions and Interface & Data tabs. Model, system prompt, temperature, auto-open artifacts and `tok/s` visibility persist to `localStorage` and apply live; clearing local history needs an explicit confirmation and keeps your preferences.
-- **AI-agent ready** — `/llms.txt` and `/SKILL.md` let Cursor, Claude Code, Windsurf and OpenCode install and wire the registry autonomously.
-- **Streaming-first** — token-by-token content updates, a pulsing cursor, `model` / `tok/s` metadata, and Stop generating (button or `Escape` when no dialog/popover is open).
-- **Smart auto-scroll** — sticks to the bottom during streaming unless you scroll away; a floating button brings you back.
-- **Responsive split layout** — a true side-by-side flex split on desktop (`lg:flex-row`) that compresses the chat column; on small screens the conversation rail becomes an accessible slide-over drawer (backdrop, Escape and selection all close it) and the header collapses to brand, sidebar toggle, Install CLI and a `More` menu. Touch targets stay ≥36 px.
-- **New-chat starter grid** — an empty thread opens a Linear-inspired four-card grid (React component, multi-file ZIP, reasoning trace, SVG artwork) wired to real slash commands.
-- **Strict TypeScript** — `strict`, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, zero `any`, React 19 Compiler-clean.
+<table>
+  <tr>
+    <td width="33%" valign="top"><strong>🌳 Tree branching</strong><br />Editing a message creates a sibling. Branch pills and an interactive Tree Map move between timelines; the whole tree fits in one shareable URL.</td>
+    <td width="33%" valign="top"><strong>⚡ Live JSX sandbox</strong><br />Babel + React 19 + Tailwind compile in-browser. Runtime errors surface a one-click <em>Fix with AI</em> prompt — no build step.</td>
+    <td width="33%" valign="top"><strong>🧩 Multi-file ZIP projects</strong><br />One artifact can hold <code>App.tsx</code>, <code>useCounter.ts</code> and <code>styles.css</code>; switch files, diff each one, download a real ZIP.</td>
+  </tr>
+  <tr>
+    <td valign="top"><strong>🔀 Unified Diff</strong><br />Revisions snapshot <code>previousContent</code> / <code>previousFiles</code>; a GitHub-style tab shows +added / −removed with a pure LCS engine.</td>
+    <td valign="top"><strong>🏆 Model Arena</strong><br />Sibling replies get a side-by-side compare with model and tok/s metadata. Pick a winner to switch the active branch.</td>
+    <td valign="top"><strong>🎨 Light, dark &amp; accents</strong><br />Persistent Sun/Moon toggle, five live accent presets, and an accessible Settings dialog for model, prompt, interface and data.</td>
+  </tr>
+  <tr>
+    <td valign="top"><strong>🗄️ DB adapters</strong><br />A Better-Auth-style <code>ChatStorageAdapter</code> contract with localStorage, REST and in-memory implementations; PostgreSQL schema included.</td>
+    <td valign="top"><strong>🔒 Safe by construction</strong><br />HTML/SVG in an opaque-origin iframe with CSP; Markdown parsed into React nodes; attachment URLs allow-listed; share payloads hardened.</td>
+    <td valign="top"><strong>🤖 Agent-ready</strong><br /><code>/llms.txt</code> and <code>/SKILL.md</code> teach Cursor, Claude Code, Windsurf and OpenCode how to install and wire the registry.</td>
+  </tr>
+</table>
+
+### How it compares
+
+| Capability | ChatFork UI | Vercel AI Elements | assistant-ui |
+| --- | --- | --- | --- |
+| Distribution | shadcn registry — source you own | shadcn-style registry via `npx ai-elements` | CLI/source primitives you own |
+| State model | Headless `useChatTree`: normalized **tree**, immutable transitions | AI SDK `useChat` message list | Runtime + primitives with thread/branch navigation |
+| Live React artifacts | Built-in in-browser Babel/React/Tailwind sandbox + self-heal | Bring your own renderer | Generative UI via tool-call UIs; no built-in JSX sandbox |
+| Unified diff &amp; versions | Built-in per-file Diff tab with LCS engine | Not included | Not included |
+| Multi-file ZIP projects | First-class `files[]` bundles, per-file history, dependency-free ZIP | Not included | Bring your own export |
+| Model Arena | Built-in sibling compare + **Pick Winner** | Not included | Not included |
+| Conversation Tree Map | Built-in node graph with jump-to-branch and JSON export | Not included | Branch picker, not a graph |
+| Persistence | Pluggable adapters + SQL schema + share links | App-managed via AI SDK persistence | Runtime adapters / Assistant Cloud |
+| Styling | Tailwind v4, light/dark, live accents, Settings UI | Unstyled shadcn primitives | Unstyled headless primitives |
+| Best fit | Artifact-first playgrounds with zero backend and zero lock-in | AI SDK-native chat surfaces | Runtime-agnostic agent chat with rich tool UIs |
 
 ---
 
-## Install
+## Quick install
 
 One command, no account required:
 
@@ -79,19 +106,13 @@ One command, no account required:
 npx shadcn@latest add https://chatfork-ui.github.io/chatfork-ui/r/chatfork-ui.json
 ```
 
-The registry item is a `registry:block` that installs `src/types/chat.ts`, `src/hooks/*`, `src/lib/*` and `src/components/chat/*`, and adds `framer-motion`, `lucide-react`, `clsx` and `tailwind-merge` as dependencies. Files keep their relative imports, so targets preserve the folder layout.
-
-To serve your own copy, point the CLI at your deployment's `/r/chatfork-ui.json` and regenerate it after edits:
+The `registry:block` installs `src/types/chat.ts`, `src/hooks/*`, `src/lib/*` and `src/components/chat/*`, adds `framer-motion`, `lucide-react`, `clsx` and `tailwind-merge`, and preserves relative folder layout. To serve your own copy, regenerate the registry after edits:
 
 ```bash
 npm run build:registry
 ```
 
----
-
-## Quick start
-
-Import from the public barrel — everything is prop-driven, and the engine holds no transport knowledge.
+### Quick start
 
 ```tsx
 import { ChatWorkspace, useChatTree } from '@/components/chat';
@@ -114,300 +135,77 @@ export function Chat() {
       onCloseArtifact={() => tree.setActiveArtifact(null)}
       onEditAndBranch={tree.editAndBranch}
       onSwitchBranch={tree.switchBranch}
+      getNode={(id) => tree.state.nodes[id]}
+      onPickWinner={tree.setActiveLeaf}
     />
   );
 }
 ```
 
-Need only a piece? `MessageBubble`, `ArtifactPanel`, `ArtifactCard`, `ArtifactSandbox`, `BranchSwitcher`, `PromptInput` and `CodeViewer` are exported individually with their prop types.
+Everything is prop-driven; the engine holds no transport knowledge. Exported pieces include `MessageBubble`, `ArtifactPanel`, `ArtifactSandbox`, `BranchSwitcher`, `PromptInput`, `CodeViewer`, `ArenaCompare` and `BranchTreeModal`.
 
-### The engine
-
-```ts
-const id = tree.appendMessage(parentId, 'assistant', '');
-tree.updateMessage(id, { content: partial, metadata: { status: 'streaming', tokensPerSecond: 24.5 } });
-tree.editAndBranch(userNodeId, 'A different question'); // creates a sibling
-tree.switchBranch(nodeId, 'next');                     // walks to the latest descendant
-tree.setActiveArtifact(artifactId);                     // opens the canvas
-```
-
-`activeThread` walks parent links up from `activeLeafId`; artifacts are indexed in O(1) via `useMemo`. All transitions are immutable.
-
-### Persistence & revisions
-
-```ts
-const tree = useChatTree({ persistKey: 'my-chat' }); // hydrates on mount, saves on every commit
-
-tree.updateArtifactWithHistory(nodeId, revisedHtml, 'WelcomeCard.html'); // v1 → v2, snapshots previousContent
-tree.setActiveLeaf(nodeId); // jump to a branch (descends to its latest descendant)
-```
-
-`updateMessage` also snapshots `previousContent` when an adapter sends an explicit `version` bump; streaming patches keep version 1, so they never inflate the counter. `computeLineDiff(oldText, newText)` is exported from `src/lib/diff.ts` if you want the diff rows yourself.
-
-### Database adapters (production persistence)
-
-The core never imports a database client. Pass any `ChatStorageAdapter` plus a `conversationId` and the hook hydrates from `load()` on mount, then mirrors every commit through `save()`:
-
-```tsx
-import { createRestApiAdapter, useChatTree } from '@/components/chat';
-
-const storageAdapter = createRestApiAdapter({
-  baseUrl: '/api/conversations',
-  headers: { Authorization: `Bearer ${token}` },
-  debounceMs: 600, // rapid streaming updates collapse into one POST
-  onError: (error) => console.error('Conversation sync failed', error),
-});
-
-const tree = useChatTree({ conversationId: 'conv_123', storageAdapter });
-// tree.isSyncing -> boolean   tree.syncError -> string | null
-```
-
-| Factory | Where to use it |
-| --- | --- |
-| `createLocalStorageAdapter(prefix?)` | Browser-only persistence with a custom key prefix; SSR/denied storage degrades safely. |
-| `createRestApiAdapter({ baseUrl, headers?, debounceMs?, fetchImpl?, onError? })` | Any `GET/POST/DELETE /api/conversations/:id` backend — Next.js App Router, FastAPI, Express or Supabase Edge Functions. |
-| `createMemoryAdapter(seed?)` | SSR, tests and ephemeral sessions; `clear()` resets it. |
-
-`persistKey` remains synchronous and fully backwards-compatible; when both are supplied, `persistKey` hydrates first and the adapter hydrates asynchronously. An adapter that returns `null` means "new conversation" — the initial seed is kept. Local edits made before a slow `load()` resolves are never overwritten. The REST adapter treats HTTP 404 as "not found", rejects on malformed state, and exposes `flush()` / `cancel()` for unmount or route changes. `isChatTreeState(value)` is exported so server routes can validate incoming JSON with the same guard.
-
-A copy-pasteable PostgreSQL / Supabase schema (`conversations`, `chat_nodes`, `artifacts`, foreign keys, `parent_id` indexes, RLS policies and a Next.js route blueprint) lives in [`docs/database-schema.sql`](docs/database-schema.sql).
-
-### Inspect the graph
-
-```ts
-const json = tree.exportTreeJson(); // pretty-printed ChatTreeState, read synchronously
-```
-
-`exportTreeJson()` returns the current normalized `nodes` / `rootIds` / `activeLeafId` / `activeArtifactId` snapshot — useful for debugging adapters, writing fixtures or shipping a conversation to your own backend. The **Tree Map** dialog has an **Export JSON** button that downloads this snapshot as `chatfork-conversation.json`; pass `exportJson={tree.exportTreeJson()}` to `BranchTreeModal` to enable it.
-
-### Accent presets
-
-```tsx
-import { ThemeCustomizer, useAccentTheme } from '@/components/chat';
-
-const accent = useAccentTheme(); // applies CSS custom properties to :root
-<ThemeCustomizer value={accent.presetId} onChange={accent.setPresetId} />;
-```
-
-`useAccentTheme` sets `--cf-accent-100 … 500` and remaps Tailwind's `--color-indigo-*` onto them, so every `indigo-*` accent surface in the registry changes live with no component edits. `buildAccentSnippet(preset)` from `src/lib/accent-presets.ts` produces the matching CSS for your own stylesheet.
-
-### Live React artifacts & error recovery
-
-A `code` artifact whose `language` is `tsx` or `jsx` opens on **Preview** and compiles in the sandbox: Babel standalone transforms the source, an import map pins React 19 and ReactDOM to a single instance, the Tailwind browser build styles the output, and a shimmer covers the canvas until the first frame renders. `export default` (or the first named function export) is mounted. No build step, no server.
-
-```tsx
-<ChatWorkspace
-  // ...the usual props
-  onFixError={(message) => send(`/fix-artifact ${message}`)}
-/>
-```
-
-`onFixError` is optional and flows through `ChatWorkspace` → `ArtifactPanel` → `ArtifactSandbox`. The sandbox reports `window.onerror`, `unhandledrejection` and React render failures as `{ type: 'CHATFORK_SANDBOX_ERROR', message }`; the host only accepts messages from its own iframe. The playground ships `/artifact-code` (interactive pricing toggle), **Refine component** (new revision + diff) and **Simulate error** → **Fix with AI** so the full loop is demoable offline.
-
-### Attachments, reasoning & conversation history
-
-The domain model carries three optional fields per node: `attachments?: Attachment[]`, `reasoning?: string` and `reasoningDurationMs?: number`. Everything stays plain JSON, so database adapters persist them untouched.
-
-```tsx
-import {
-  ChatWorkspace,
-  ConversationSidebar,
-  ReasoningBlock,
-  type Attachment,
-  type ConversationSummary,
-} from '@/components/chat';
-
-<ChatWorkspace
-  // ...the usual props
-  onSend={(content, attachments: readonly Attachment[]) => send(content, attachments)}
-  initialAttachments={[{ id: 'a1', name: 'brief.md', type: 'file', url: '', size: 2480 }]}
-  sidebar={
-    <ConversationSidebar
-      conversations={threads}
-      activeId={activeId}
-      isOpen={sidebarOpen}
-      onToggle={() => setSidebarOpen((open) => !open)}
-      onSelect={setActiveId}
-      onNew={createThread}
-      onDelete={deleteThread}
-    />
-  }
-/>
-```
-
-`PromptInput` handles the picker, drop zone and clipboard image paste itself, then passes the resulting `Attachment[]` as the second `onSend` argument; `MessageBubble` renders image thumbnails and file pills, using `safeAttachmentUrl()` to allow-list `http(s)`, `blob:` and image `data:` URLs. `ReasoningBlock` shows `formatReasoningDuration()` in a collapsible accordion — driven by `metadata.status === 'streaming'`, so it opens while the model thinks and folds when the answer completes. Try `/reasoning` in the playground.
-
-### Multi-file projects & the model arena
-
-A project artifact keeps `content` as its primary file for backwards compatibility and adds `files` for the rest. The panel renders a file switcher above the tabs; Code and Diff are computed against that file's entry in `previousFiles`.
-
-```ts
-const artifact: Artifact = {
-  id: 'project_counter',
-  title: 'CounterProject',
-  type: 'code',
-  language: 'tsx',
-  content: files[0]?.content ?? '', // primary file, mirrored for old renderers
-  files,
-  version: 1,
-  createdAt: Date.now(),
-};
-
-tree.updateArtifactWithHistory(nodeId, newAppSource, undefined, 'src/App.tsx');
-// v2: previousContent + previousFiles are snapshotted automatically.
-```
-
-`createZip()` in `src/lib/zip.ts` is a ~90-line STORE-method writer (CRC-32 included), so the **Download bundle** button produces a real `.zip` with no runtime dependency. Paths are sanitized before archiving to block `../` traversal.
-
-For branch comparison, `ArenaCompare` takes two sibling `ChatNode`s and a `onPickWinner(nodeId)` callback. `MessageBubble` reveals the toggle automatically when `getNode` and `onPickWinner` are supplied through `ChatWorkspace` and the assistant node has more than one sibling.
-
-```tsx
-<ChatWorkspace
-  // ...the usual props
-  getNode={(id) => tree.state.nodes[id]}
-  onPickWinner={tree.setActiveLeaf}
-/>
-```
-
----
-
-### Shareable links
-
-```ts
-import { buildShareUrl, decodeTreeFromHash } from '@/components/chat';
-
-const url = await buildShareUrl(tree.state, window.location.href);
-const restored = await decodeTreeFromHash(new URL(url).hash); // ChatTreeState | null
-```
-
-`encodeTreeToHash` / `decodeTreeFromHash` gzip the normalized tree with `CompressionStream` and encode it as base64url; older runtimes fall back to plain base64url. The fragment never reaches a server, and malformed hashes decode to `null` instead of throwing. The playground's **Share** button copies the link and hydrates from it on load; **Reset Demo** clears it.
-
----
-
-## Copy-paste server routes
-
-`docs/server-blueprints/` contains three complete, dependency-free Next.js App Router handlers. Each one streams plain SSE `data:` frames to `streamToChatTree`, forwards cancellation through `request.signal`, and instructs the model to emit `<artifact>` tags.
-
-| Blueprint | Provider | Setup |
-| --- | --- | --- |
-| `nextjs-openai-route.ts` | OpenAI / any compatible endpoint | `OPENAI_API_KEY`, change `MODEL` / `API_URL` |
-| `nextjs-gemini-route.ts` | Google Gemini `streamGenerateContent` | `GEMINI_API_KEY`, change `MODEL` |
-| `ollama-local-route.ts` | Ollama, 100% free and local | `ollama serve` + `ollama pull llama3.2` |
-
-Copy one to `app/api/chat/route.ts`, then point the adapter at `/api/chat`:
+Connect a provider with the zero-dependency SSE adapter (OpenAI, Gemini, Vercel AI SDK shapes, plain text or Ollama NDJSON through a blueprint):
 
 ```ts
 await streamToChatTree({ url: '/api/chat', prompt, tree, signal: abort.signal });
 ```
 
-The routes normalize upstream framing (OpenAI SSE, Gemini SSE, Ollama NDJSON) into the same client protocol, including multi-line deltas and `[DONE]`. No SDK, no server-side dependency, no vendor-specific client code.
+Persist anywhere with an adapter:
+
+```tsx
+import { createRestApiAdapter, useChatTree } from '@/components/chat';
+
+const tree = useChatTree({
+  conversationId: 'conv_123',
+  storageAdapter: createRestApiAdapter({ baseUrl: '/api/conversations', debounceMs: 600 }),
+});
+// tree.isSyncing · tree.syncError
+```
 
 ---
 
-## Connect a real LLM stream
+## Docs guides
 
-`streamToChatTree` is a zero-dependency SSE/Fetch adapter. It appends the user + assistant nodes, streams deltas into `updateMessage`, extracts `<artifact>` blocks, and handles cancellation with `AbortController`.
-
-```tsx
-import { useRef, useState } from 'react';
-import { ChatWorkspace, useChatTree } from '@/components/chat';
-import { streamToChatTree } from '@/lib/adapters/sse-adapter';
-
-export function Chat() {
-  const tree = useChatTree();
-  const [isStreaming, setIsStreaming] = useState(false);
-  const controller = useRef<AbortController | null>(null);
-
-  const send = async (prompt: string) => {
-    const abort = new AbortController();
-    controller.current = abort;
-    setIsStreaming(true);
-    try {
-      await streamToChatTree({
-        url: '/api/chat',
-        prompt,
-        tree, // a useChatTree result satisfies ChatTreeSink
-        signal: abort.signal,
-        model: 'gpt-4o',
-        buildRequest: (text) => ({
-          headers: { Authorization: `Bearer ${import.meta.env.VITE_API_KEY}` },
-          body: JSON.stringify({ model: 'gpt-4o', messages: [{ role: 'user', content: text }], stream: true }),
-        }),
-      });
-    } finally {
-      setIsStreaming(false);
-    }
-  };
-
-  return (
-    <ChatWorkspace
-      thread={tree.activeThread}
-      activeArtifact={tree.activeArtifact}
-      getBranchInfo={tree.getBranchInfo}
-      isStreaming={isStreaming}
-      onSend={(content) => void send(content)}
-      onStop={() => controller.current?.abort()}
-      onSelectArtifact={tree.setActiveArtifact}
-      onCloseArtifact={() => tree.setActiveArtifact(null)}
-      onEditAndBranch={tree.editAndBranch}
-      onSwitchBranch={tree.switchBranch}
-    />
-  );
-}
-```
-
-Out of the box the default `parseEvent` understands OpenAI `choices[0].delta.content`, Gemini `candidates[0].content.parts[0].text`, Vercel AI SDK / `{ text }` shapes, plain-text `data:` frames and `[DONE]`. Override `parseEvent` for anything else, or `fetchImpl` for a custom transport.
+| Guide | What you'll find |
+| --- | --- |
+| [`docs/README.md`](docs/README.md) | Curated index of every guide, blueprint and media asset in `docs/`. |
+| [`docs/database-schema.sql`](docs/database-schema.sql) | PostgreSQL / Supabase tables for conversations, nodes and artifacts, with indexes, RLS policies and a Next.js route blueprint. |
+| [`docs/server-blueprints/`](docs/server-blueprints/) | Copy-paste Next.js App Router chat routes: OpenAI-compatible, Google Gemini and local Ollama. |
+| [`public/llms.txt`](public/llms.txt) | Compact project overview for coding agents. |
+| [`public/SKILL.md`](public/SKILL.md) | Step-by-step agent skill with wiring rules and verification steps. |
 
 ### Artifact protocol
 
-Ask your model to wrap generated content in an `<artifact>` tag. The parser works incrementally across chunk boundaries, strips the markup from the visible message, and streams the body into the canvas with a stable id:
+Ask your model to wrap generated content in an `<artifact>` tag. The parser streams the body into the canvas and strips the markup from the visible reply:
 
 ```xml
-<artifact type="html" title="Counter.html" language="html">
-  <button id="inc">+</button>
-  <script>document.getElementById('inc').onclick = () => alert('hi')</script>
+<artifact type="code" title="PricingCard.tsx" language="tsx">
+  export default function PricingCard() { return <button>Upgrade</button> }
 </artifact>
 ```
 
-`type` accepts `code | html | markdown | svg`; `title` and `language` drive the file extension, MIME type and Code/Preview default tab.
+`type` accepts `code | html | markdown | svg`. For live preview, use `type="code"` with `language="tsx"` or `"jsx"`.
 
----
+### Project structure
 
-## Architecture
-
-| Layer | Files | Responsibility |
-| --- | --- | --- |
-| Types | `src/types/chat.ts` | Serializable, provider-neutral domain model |
-| Engine | `src/hooks/use-chat-tree.ts` | Immutable tree transitions, thread reconstruction, artifact index |
-| Adapters | `src/lib/adapters/sse-adapter.ts`, `src/hooks/use-simulated-chat.ts` | Normalize a provider into `appendMessage` / `updateMessage` |
-| Storage | `src/lib/adapters/storage-adapter.ts`, `docs/database-schema.sql` | Provider-agnostic tree persistence: memory, localStorage, debounced REST |
-| Renderers | `src/components/chat/artifact-sandbox.tsx`, `markdown.ts`, `markdown-view.tsx`, `code-viewer.tsx`, `diff-viewer.tsx` | Safe, dependency-free previews and diffs |
-| Chat UI | `prompt-input.tsx`, `message-bubble.tsx`, `reasoning-block.tsx`, `conversation-sidebar.tsx`, `arena-compare.tsx` | Attachments, reasoning accordion, thread rail and model arena |
-| Projects | `src/lib/artifact-history.ts`, `zip.ts`, `artifact-panel.tsx` | Multi-file bundles, per-file revisions and ZIP export |
-| Tree Map | `src/lib/branch-layout.ts`, `src/components/chat/branch-tree-modal.tsx` | Pure DFS layout + interactive node graph |
-| Theming | `src/lib/accent-presets.ts`, `src/hooks/use-accent-theme.ts`, `theme-customizer.tsx` | Accent presets as CSS custom properties |
-| Live React | `src/lib/artifact-utils.ts`, `src/components/chat/artifact-sandbox.tsx` | In-browser Babel/React compilation, opaque-origin canvas, structured error reporting |
-| Sharing | `src/lib/url-share.ts` | gzip/base64url tree serialization into URL fragments |
-| UI | `src/components/chat/*` | Composer, bubbles, branch nav, split-screen canvas |
-
-## AI coding agents
-
-ChatFork ships two discovery files at the site root so coding agents can install and wire the registry without hand-holding:
-
-| File | Purpose |
+| Layer | Files |
 | --- | --- |
-| `/llms.txt` | Concise project overview, install command, engine API, adapter snippet and the `<artifact>` protocol |
-| `/SKILL.md` | Step-by-step agent skill with frontmatter, wiring rules, guardrails and verification steps |
+| Types | `src/types/chat.ts` |
+| Engine | `src/hooks/use-chat-tree.ts` |
+| Adapters | `src/lib/adapters/sse-adapter.ts`, `src/hooks/use-simulated-chat.ts` |
+| Storage | `src/lib/adapters/storage-adapter.ts`, `docs/database-schema.sql` |
+| Canvas | `artifact-sandbox.tsx`, `artifact-panel.tsx`, `code-viewer.tsx`, `diff-viewer.tsx`, `zip.ts` |
+| Chat UI | `prompt-input.tsx`, `message-bubble.tsx`, `arena-compare.tsx`, `branch-tree-modal.tsx`, `settings-modal.tsx` |
+| Theming | `src/lib/accent-presets.ts`, `src/hooks/use-color-mode.ts`, `theme-customizer.tsx` |
 
-Point your agent at either file, or add `https://chatfork-ui.github.io/chatfork-ui/llms.txt` as a documentation source in Cursor, Claude Code, Windsurf or OpenCode. Both describe the same three-step path: `npx shadcn@latest add …` → `useChatTree` + `ChatWorkspace` → `streamToChatTree` with `<artifact>` tags.
-
-**Security note:** the sandboxed iframe grants `allow-scripts` but never `allow-same-origin`. Adding both would let generated code reach the host origin — don't. HTML/SVG previews also inject a `Content-Security-Policy` that blocks external network access; share links reject prototype-polluting keys and payloads over 2 MB; the composer caps attachments at 8 files / 10 MB each.
+> **Security note:** the iframe grants `allow-scripts` but never `allow-same-origin`. Adding both lets generated code reach the host origin — don't. Share links reject prototype-polluting keys and payloads over 2 MB; the composer caps attachments at 8 files / 10 MB each.
 
 ---
 
 ## Development
 
 ```bash
+npm install
 npm run dev            # interactive playground, no API keys needed
 npm run build:registry # sync sources into public/r/chatfork-ui.json
 npm run typecheck
@@ -416,8 +214,8 @@ npm run build
 npm test
 ```
 
-The playground simulates token streaming, generates real HTML/SVG/TSX/Markdown artifacts, and supports slash commands (`/artifact-html`, `/artifact-svg`, `/artifact-code`, `/artifact-markdown`, `/project`, `/explain`). Type `/` in the composer, hit **Refine card theme** to create a new artifact version and open the **Diff** tab, run `/project` to inspect and download a three-file app, edit a user message then open **Arena** to compare sibling replies, switch accents with **Theme**, open **Tree Map** to jump between branches or export the graph, and use **Reset Demo** in the top bar to start over.
+MIT licensed. Built for React 19, TypeScript strict and Tailwind CSS v4.
 
-## License
-
-MIT — copy it, fork it, ship it.
+<p align="center">
+  <sub>Zero lock-in. Copy the source, bring your model, own the conversation tree.</sub>
+</p>
