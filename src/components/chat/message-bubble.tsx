@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, FileText, Pencil, Sparkles } from 'lucide-react';
+import { Check, Copy, FileText, GitCompareArrows, Pencil, Sparkles } from 'lucide-react';
 import { useAutoResize } from '../../hooks/use-auto-resize';
 import { formatAttachmentSize, safeAttachmentUrl } from '../../lib/attachment-utils';
 import { cn } from '../../lib/utils';
 import type { Attachment, BranchInfo, ChatNode } from '../../types/chat';
+import { ArenaCompare } from './arena-compare';
 import { ArtifactCard } from './artifact-card';
 import { BranchSwitcher } from './branch-switcher';
 import { MarkdownView } from './markdown-view';
@@ -16,6 +17,9 @@ export interface MessageBubbleProps {
   onSelectArtifact: (artifactId: string) => void;
   onEditAndBranch: (nodeId: string, content: string) => void;
   onSwitchBranch: (nodeId: string, direction: 'prev' | 'next') => void;
+  /** Resolves sibling ids into nodes; enables the inline Arena comparison when supplied. */
+  getNode?: ((nodeId: string) => ChatNode | undefined) | undefined;
+  onPickWinner?: ((nodeId: string) => void) | undefined;
 }
 
 /** One attachment: image thumbnail or file pill; untrusted URLs never reach href/src. */
@@ -66,8 +70,11 @@ export function MessageBubble({
   onSelectArtifact,
   onEditAndBranch,
   onSwitchBranch,
+  getNode,
+  onPickWinner,
 }: MessageBubbleProps) {
   const [isEditing, setIsEditing] = useState(false);
+  const [showArena, setShowArena] = useState(false);
   const [draft, setDraft] = useState(node.content);
   const [copied, setCopied] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -84,6 +91,20 @@ export function MessageBubble({
 
   const isUser = node.role === 'user';
   const isStreaming = node.metadata.status === 'streaming';
+  const canCompare =
+    !isUser &&
+    branchInfo !== null &&
+    branchInfo.totalBranches > 1 &&
+    getNode !== undefined &&
+    onPickWinner !== undefined;
+
+  const arenaNodes: ChatNode[] = [];
+  if (canCompare && branchInfo !== null && getNode !== undefined) {
+    for (const siblingId of branchInfo.siblingIds) {
+      const sibling = getNode(siblingId);
+      if (sibling !== undefined) arenaNodes.push(sibling);
+    }
+  }
 
   const startEdit = (): void => {
     setDraft(node.content);
@@ -228,6 +249,19 @@ export function MessageBubble({
               <Copy className="size-3.5" aria-hidden="true" />
             )}
           </button>
+          {canCompare && (
+            <button
+              type="button"
+              aria-label="Arena Compare"
+              aria-expanded={showArena}
+              title="Compare sibling replies side by side"
+              onClick={() => setShowArena((current) => !current)}
+              className="flex items-center gap-1 rounded px-1 transition-colors hover:bg-white/5 hover:text-neutral-200 focus-visible:outline-2 focus-visible:outline-indigo-400"
+            >
+              <GitCompareArrows className="size-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Arena</span>
+            </button>
+          )}
           {isUser && !isEditing && (
             <button
               type="button"
@@ -246,6 +280,14 @@ export function MessageBubble({
             branchInfo={branchInfo}
             onPrev={() => onSwitchBranch(node.id, 'prev')}
             onNext={() => onSwitchBranch(node.id, 'next')}
+          />
+        )}
+
+        {showArena && canCompare && onPickWinner !== undefined && (
+          <ArenaCompare
+            nodes={arenaNodes}
+            activeNodeId={node.id}
+            onPickWinner={onPickWinner}
           />
         )}
       </div>

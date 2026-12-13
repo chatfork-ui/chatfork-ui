@@ -54,7 +54,9 @@ ChatFork models a conversation as a **tree**, not a list, and renders generated 
 - **Provider-agnostic** — the headless `useChatTree` engine speaks plain node data. OpenAI, Gemini, Vercel AI SDK or a custom REST/SSE endpoint all normalize at the edge.
 - **Zero-config persistence** — `useChatTree({ persistKey })` hydrates and mirrors the whole tree to `localStorage`, safe under SSR, denied storage and corrupt JSON.
 - **Pluggable database adapters** — a Better-Auth-style `ChatStorageAdapter` contract with zero-dependency localStorage, REST and in-memory implementations; `isSyncing` / `syncError` power cloud-sync indicators without adding a database runtime to the core.
-- **Artifact version history & diff** — revisions bump `v1 → v2` and keep `previousContent`; a GitHub-style unified **Diff** tab shows `+added / −removed` with a pure LCS engine.
+- **Multi-file project artifacts** — one artifact can carry `files: ArtifactFile[]` (e.g. `App.tsx`, `useCounter.ts`, `styles.css`); switch files in the canvas, inspect Code/Diff per file, and download the whole bundle as a dependency-free ZIP. `content` stays the primary file, so every single-file consumer keeps working.
+- **Artifact version history & diff** — revisions bump `v1 → v2` and keep `previousContent`; a GitHub-style unified **Diff** tab shows `+added / −removed` with a pure LCS engine. Bundles snapshot `previousFiles` per revision.
+- **Model arena** — assistant replies with sibling branches get an inline **Arena Compare** toggle: two columns with model and `tok/s`, plus **Pick Winner** to switch the active branch.
 - **Conversation Tree Map** — an interactive node graph with active-path highlighting and keyboard focus trapping/restoration; click any node to jump straight to that branch, or download the graph with **Export JSON**.
 - **Live accent customizer** — a Palette popover with five presets (Indigo, Emerald, Violet, Rose, Monochrome) applied through CSS custom properties, plus a one-click CSS snippet copy.
 - **AI-agent ready** — `/llms.txt` and `/SKILL.md` let Cursor, Claude Code, Windsurf and OpenCode install and wire the registry autonomously.
@@ -231,6 +233,38 @@ import {
 
 `PromptInput` handles the picker, drop zone and clipboard image paste itself, then passes the resulting `Attachment[]` as the second `onSend` argument; `MessageBubble` renders image thumbnails and file pills, using `safeAttachmentUrl()` to allow-list `http(s)`, `blob:` and image `data:` URLs. `ReasoningBlock` shows `formatReasoningDuration()` in a collapsible accordion — driven by `metadata.status === 'streaming'`, so it opens while the model thinks and folds when the answer completes. Try `/reasoning` in the playground.
 
+### Multi-file projects & the model arena
+
+A project artifact keeps `content` as its primary file for backwards compatibility and adds `files` for the rest. The panel renders a file switcher above the tabs; Code and Diff are computed against that file's entry in `previousFiles`.
+
+```ts
+const artifact: Artifact = {
+  id: 'project_counter',
+  title: 'CounterProject',
+  type: 'code',
+  language: 'tsx',
+  content: files[0]?.content ?? '', // primary file, mirrored for old renderers
+  files,
+  version: 1,
+  createdAt: Date.now(),
+};
+
+tree.updateArtifactWithHistory(nodeId, newAppSource, undefined, 'src/App.tsx');
+// v2: previousContent + previousFiles are snapshotted automatically.
+```
+
+`createZip()` in `src/lib/zip.ts` is a ~90-line STORE-method writer (CRC-32 included), so the **Download bundle** button produces a real `.zip` with no runtime dependency. Paths are sanitized before archiving to block `../` traversal.
+
+For branch comparison, `ArenaCompare` takes two sibling `ChatNode`s and a `onPickWinner(nodeId)` callback. `MessageBubble` reveals the toggle automatically when `getNode` and `onPickWinner` are supplied through `ChatWorkspace` and the assistant node has more than one sibling.
+
+```tsx
+<ChatWorkspace
+  // ...the usual props
+  getNode={(id) => tree.state.nodes[id]}
+  onPickWinner={tree.setActiveLeaf}
+/>
+```
+
 ---
 
 ### Shareable links
@@ -243,6 +277,26 @@ const restored = await decodeTreeFromHash(new URL(url).hash); // ChatTreeState |
 ```
 
 `encodeTreeToHash` / `decodeTreeFromHash` gzip the normalized tree with `CompressionStream` and encode it as base64url; older runtimes fall back to plain base64url. The fragment never reaches a server, and malformed hashes decode to `null` instead of throwing. The playground's **Share** button copies the link and hydrates from it on load; **Reset Demo** clears it.
+
+---
+
+## Copy-paste server routes
+
+`docs/server-blueprints/` contains three complete, dependency-free Next.js App Router handlers. Each one streams plain SSE `data:` frames to `streamToChatTree`, forwards cancellation through `request.signal`, and instructs the model to emit `<artifact>` tags.
+
+| Blueprint | Provider | Setup |
+| --- | --- | --- |
+| `nextjs-openai-route.ts` | OpenAI / any compatible endpoint | `OPENAI_API_KEY`, change `MODEL` / `API_URL` |
+| `nextjs-gemini-route.ts` | Google Gemini `streamGenerateContent` | `GEMINI_API_KEY`, change `MODEL` |
+| `ollama-local-route.ts` | Ollama, 100% free and local | `ollama serve` + `ollama pull llama3.2` |
+
+Copy one to `app/api/chat/route.ts`, then point the adapter at `/api/chat`:
+
+```ts
+await streamToChatTree({ url: '/api/chat', prompt, tree, signal: abort.signal });
+```
+
+The routes normalize upstream framing (OpenAI SSE, Gemini SSE, Ollama NDJSON) into the same client protocol, including multi-line deltas and `[DONE]`. No SDK, no server-side dependency, no vendor-specific client code.
 
 ---
 
@@ -324,7 +378,8 @@ Ask your model to wrap generated content in an `<artifact>` tag. The parser work
 | Adapters | `src/lib/adapters/sse-adapter.ts`, `src/hooks/use-simulated-chat.ts` | Normalize a provider into `appendMessage` / `updateMessage` |
 | Storage | `src/lib/adapters/storage-adapter.ts`, `docs/database-schema.sql` | Provider-agnostic tree persistence: memory, localStorage, debounced REST |
 | Renderers | `src/components/chat/artifact-sandbox.tsx`, `markdown.ts`, `markdown-view.tsx`, `code-viewer.tsx`, `diff-viewer.tsx` | Safe, dependency-free previews and diffs |
-| Chat UI | `prompt-input.tsx`, `message-bubble.tsx`, `reasoning-block.tsx`, `conversation-sidebar.tsx` | Attachments, reasoning accordion and thread rail |
+| Chat UI | `prompt-input.tsx`, `message-bubble.tsx`, `reasoning-block.tsx`, `conversation-sidebar.tsx`, `arena-compare.tsx` | Attachments, reasoning accordion, thread rail and model arena |
+| Projects | `src/lib/artifact-history.ts`, `zip.ts`, `artifact-panel.tsx` | Multi-file bundles, per-file revisions and ZIP export |
 | Tree Map | `src/lib/branch-layout.ts`, `src/components/chat/branch-tree-modal.tsx` | Pure DFS layout + interactive node graph |
 | Theming | `src/lib/accent-presets.ts`, `src/hooks/use-accent-theme.ts`, `theme-customizer.tsx` | Accent presets as CSS custom properties |
 | Live React | `src/lib/artifact-utils.ts`, `src/components/chat/artifact-sandbox.tsx` | In-browser Babel/React compilation, opaque-origin canvas, structured error reporting |
@@ -357,7 +412,7 @@ npm run build
 npm test
 ```
 
-The playground simulates token streaming, generates real HTML/SVG/TSX/Markdown artifacts, and supports slash commands (`/artifact-html`, `/artifact-svg`, `/artifact-code`, `/artifact-markdown`, `/explain`). Type `/` in the composer, hit **Refine card theme** to create a new artifact version and open the **Diff** tab, switch accents with **Theme**, open **Tree Map** to jump between branches or export the graph, and use **Reset Demo** in the top bar to start over.
+The playground simulates token streaming, generates real HTML/SVG/TSX/Markdown artifacts, and supports slash commands (`/artifact-html`, `/artifact-svg`, `/artifact-code`, `/artifact-markdown`, `/project`, `/explain`). Type `/` in the composer, hit **Refine card theme** to create a new artifact version and open the **Diff** tab, run `/project` to inspect and download a three-file app, edit a user message then open **Arena** to compare sibling replies, switch accents with **Theme**, open **Tree Map** to jump between branches or export the graph, and use **Reset Demo** in the top bar to start over.
 
 ## License
 

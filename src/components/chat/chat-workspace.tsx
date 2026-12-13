@@ -30,6 +30,9 @@ export interface ChatWorkspaceProps {
   initialAttachments?: readonly Attachment[] | undefined;
   /** When supplied, a sandbox runtime error offers a one-click repair prompt. */
   onFixError?: ((errorMessage: string) => void) | undefined;
+  /** Resolves branch ids into nodes; enables inline Arena comparison in bubbles. */
+  getNode?: ((nodeId: string) => ChatNode | undefined) | undefined;
+  onPickWinner?: ((nodeId: string) => void) | undefined;
 }
 
 /** Distance from the bottom (px) within which the feed is considered "pinned". */
@@ -55,6 +58,8 @@ export function ChatWorkspace({
   sidebar,
   initialAttachments,
   onFixError,
+  getNode,
+  onPickWinner,
 }: ChatWorkspaceProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [isPinned, setIsPinned] = useState(true);
@@ -124,6 +129,8 @@ export function ChatWorkspace({
                     onSelectArtifact={onSelectArtifact}
                     onEditAndBranch={onEditAndBranch}
                     onSwitchBranch={onSwitchBranch}
+                    getNode={getNode}
+                    onPickWinner={onPickWinner}
                   />
                 ))
               )}

@@ -1,4 +1,4 @@
-import type { Artifact, Attachment } from '../types/chat';
+import type { Artifact, ArtifactFile, Attachment } from '../types/chat';
 
 export interface SlashCommand {
   id: string;
@@ -87,6 +87,12 @@ export const SLASH_COMMANDS: readonly SlashCommand[] = [
     label: '/reasoning',
     description: 'Show a collapsible reasoning trace',
     prompt: '/reasoning',
+  },
+  {
+    id: 'project',
+    label: '/project',
+    description: 'Generate a three-file React mini-app',
+    prompt: '/project',
   },
 ];
 
@@ -258,6 +264,78 @@ First, confirm the normalized shape: nodes keyed by id, each with parentId and c
 Then explain that editing a message inserts a sibling rather than mutating the original.
 Finally, note that the active thread is derived by walking parent links from activeLeafId — O(depth), no stored duplicate list.`;
 
+const PROJECT_APP = `import { useState } from 'react';
+
+// Inlined so the single-file sandbox preview runs immediately.
+// useCounter.ts is the extracted version for a real project.
+export default function App() {
+  const [count, setCount] = useState(0);
+  const step = count === 0 ? 'Start clicking' : count > 5 ? 'On a roll!' : 'Keep going';
+
+  return (
+    <main className="mx-auto max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
+      <p className="text-[11px] font-medium uppercase tracking-widest text-indigo-500">Mini app</p>
+      <h1 className="mt-1 text-xl font-semibold tracking-tight text-zinc-900">Counter project</h1>
+      <p className="mt-1 text-sm text-zinc-500">Three files, one artifact, zero lock-in.</p>
+      <div className="mt-6 flex items-center justify-between rounded-xl bg-zinc-50 px-4 py-3">
+        <span className="font-mono text-2xl font-semibold text-zinc-900">{count}</span>
+        <span className="text-xs text-zinc-500">{step}</span>
+      </div>
+      <div className="mt-4 flex gap-2">
+        <button type="button" onClick={() => setCount((value) => value - 1)} className="flex-1 rounded-lg border border-zinc-200 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50">Decrease</button>
+        <button type="button" onClick={() => setCount((value) => value + 1)} className="flex-1 rounded-lg bg-indigo-600 py-2 text-sm font-medium text-white hover:bg-indigo-700">Increase</button>
+      </div>
+    </main>
+  );
+}`;
+
+const PROJECT_HOOK = `import { useCallback, useState } from 'react';
+
+/** Extracted counter state for the mini app. */
+export function useCounter(initial = 0) {
+  const [count, setCount] = useState(initial);
+  const increment = useCallback(() => setCount((value) => value + 1), []);
+  const decrement = useCallback(() => setCount((value) => value - 1), []);
+  const reset = useCallback(() => setCount(initial), [initial]);
+
+  return { count, increment, decrement, reset };
+}`;
+
+const PROJECT_STYLES = `/* Extracted styles for the mini app; the preview uses Tailwind classes. */
+.cf-app {
+  max-width: 24rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+  border: 1px solid #e4e4e7;
+  border-radius: 1rem;
+  background: #ffffff;
+}
+
+.cf-app h1 { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; }
+.cf-app .cf-count { font-family: ui-monospace, monospace; font-size: 1.5rem; }
+`;
+
+/** Builds a real multi-file bundle while keeping `content` as the previewable primary file. */
+function buildProjectArtifact(): Artifact {
+  const files: readonly ArtifactFile[] = [
+    { path: 'src/App.tsx', content: PROJECT_APP, language: 'tsx' },
+    { path: 'src/useCounter.ts', content: PROJECT_HOOK, language: 'ts' },
+    { path: 'src/styles.css', content: PROJECT_STYLES, language: 'css' },
+  ];
+  artifactCounter += 1;
+
+  return {
+    id: `artifact_project_${artifactCounter}`,
+    title: 'CounterProject',
+    type: 'code',
+    language: 'tsx',
+    content: PROJECT_APP,
+    files: [...files],
+    version: 1,
+    createdAt: artifactCounter,
+  };
+}
+
 const RESPONSES: Record<string, () => DemoResponse> = {
   '/artifact-html': () => ({
     text: 'Here is an interactive HTML widget. The counter buttons run inside the sandboxed iframe — click them to try it out.',
@@ -270,6 +348,10 @@ const RESPONSES: Record<string, () => DemoResponse> = {
   '/artifact-code': () => ({
     text: 'Here is a live React pricing card with Tailwind styling. It compiles in-browser inside the sandbox — click the billing button, then use Refine component to see Preview, Code and Diff update together.',
     artifact: buildArtifact('PricingCard.tsx', 'code', TSX_COMPONENT, 'tsx'),
+  }),
+  '/project': () => ({
+    text: 'Here is a three-file React mini-app. Use the file switcher to inspect App.tsx, useCounter.ts and styles.css, check Code or Diff per file, and download the whole project as a ZIP.',
+    artifact: buildProjectArtifact(),
   }),
   [FIX_ARTIFACT_COMMAND]: () => ({
     text: 'Fixed: the missing feature list is gone and the component renders again. I replaced the broken revision with a guarded version — the preview should be live now.',

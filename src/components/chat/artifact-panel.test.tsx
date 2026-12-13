@@ -32,6 +32,27 @@ const revisedArtifact: Artifact = {
   createdAt: 3,
 };
 
+const projectArtifact: Artifact = {
+  id: 'artifact_project',
+  title: 'CounterProject',
+  type: 'code',
+  language: 'tsx',
+  content: 'export default function App() { return null; }',
+  files: [
+    { path: 'src/App.tsx', content: 'export default function App() { return null; }', language: 'tsx' },
+    { path: 'src/useCounter.ts', content: 'export const useCounter = () => 1;', language: 'ts' },
+    { path: 'src/styles.css', content: '.cf-app { color: blue; }', language: 'css' },
+  ],
+  previousContent: 'export default function App() { return null; }',
+  previousFiles: [
+    { path: 'src/App.tsx', content: 'export default function App() { return null; }', language: 'tsx' },
+    { path: 'src/useCounter.ts', content: 'export const useCounter = () => 0;', language: 'ts' },
+    { path: 'src/styles.css', content: '.cf-app { color: blue; }', language: 'css' },
+  ],
+  version: 2,
+  createdAt: 4,
+};
+
 // Vitest runs without global test hooks, so RTL's auto-cleanup is not registered.
 afterEach(cleanup);
 
@@ -160,6 +181,43 @@ describe('ArtifactPanel', () => {
   it('hides the Diff tab for artifacts without history', () => {
     render(<ArtifactPanel artifact={htmlArtifact} onClose={vi.fn()} />);
     expect(screen.queryByRole('tab', { name: /Diff/ })).toBeNull();
+  });
+
+  it('switches project files and computes the diff for the selected file', () => {
+    const { container } = render(<ArtifactPanel artifact={projectArtifact} onClose={vi.fn()} />);
+
+    const group = screen.getByRole('group', { name: 'Project files' });
+    expect(group.querySelectorAll('button')).toHaveLength(3);
+    expect(screen.getByRole('button', { name: 'src/App.tsx' }).getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'src/useCounter.ts' }));
+
+    expect(screen.getByRole('button', { name: 'src/useCounter.ts' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('tabpanel').textContent).toContain('export const useCounter = () => 1;');
+
+    const diffTab = screen.getByRole('tab', { name: /Diff/ });
+    expect(diffTab.textContent).toContain('+1');
+    fireEvent.click(diffTab);
+    expect(container.querySelector('[data-diff-type="removed"]')?.textContent).toContain('() => 0');
+    expect(container.querySelector('[data-diff-type="added"]')?.textContent).toContain('() => 1');
+  });
+
+  it('downloads the whole project bundle as a ZIP', () => {
+    const createObjectURL = vi.fn().mockReturnValue('blob:project');
+    const revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: createObjectURL });
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: revokeObjectURL });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+
+    render(<ArtifactPanel artifact={projectArtifact} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Download bundle' }));
+
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    const blob = createObjectURL.mock.calls[0]?.[0] as Blob;
+    expect(blob.type).toBe('application/zip');
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:project');
+    click.mockRestore();
   });
 
   it('shows a Diff tab with counts and renders the unified diff', () => {

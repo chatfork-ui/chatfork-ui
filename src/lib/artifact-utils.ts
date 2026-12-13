@@ -1,4 +1,4 @@
-import type { Artifact, ArtifactType } from '../types/chat';
+import type { Artifact, ArtifactFile, ArtifactType } from '../types/chat';
 
 export type ArtifactTab = 'preview' | 'code' | 'diff';
 
@@ -82,6 +82,64 @@ export function getFileName(artifact: Artifact): string {
       .replace(/^-+|-+$/g, '') || 'artifact';
 
   return base.toLowerCase().endsWith(`.${extension}`) ? base : `${base}.${extension}`;
+}
+
+/** Turns a bundle into per-file views; a single-file artifact becomes one synthetic file. */
+export function getArtifactFiles(artifact: Artifact): readonly ArtifactFile[] {
+  if (artifact.files !== undefined) return artifact.files;
+  return [
+    {
+      path: getFileName(artifact),
+      content: artifact.content,
+      ...(artifact.language !== undefined ? { language: artifact.language } : {}),
+    },
+  ];
+}
+
+/** Removes path traversal and host-specific prefixes before a path becomes a download name. */
+export function sanitizeFilePath(path: string): string {
+  const normalized = path.replace(/\\/g, '/').replace(/^[a-zA-Z]:/, '').replace(/^\/+/, '');
+  const safe = normalized
+    .split('/')
+    .filter((segment) => segment !== '' && segment !== '.' && segment !== '..')
+    .join('/');
+  return safe === '' ? 'file.txt' : safe;
+}
+
+/** Language hint from a file path, used when the bundle omits one. */
+export function getFileLanguage(file: ArtifactFile): string | undefined {
+  const fromPath = file.path.split('.').pop()?.toLowerCase() ?? '';
+  if (file.language !== undefined) return file.language;
+  return LANGUAGE_EXTENSIONS[fromPath] === fromPath ? fromPath : undefined;
+}
+
+/** Bundles may mix HTML/CSS/TSX; each file picks the matching preview surface. */
+export function getFileArtifactType(artifact: Artifact, file: ArtifactFile): ArtifactType {
+  if (artifact.files === undefined) return artifact.type;
+  const extension = file.path.split('.').pop()?.toLowerCase() ?? '';
+  if (extension === 'html' || extension === 'htm') return 'html';
+  if (extension === 'svg') return 'svg';
+  if (extension === 'md' || extension === 'markdown') return 'markdown';
+  return 'code';
+}
+
+/** Derives a renderable single-file artifact without inheriting the bundle's history. */
+export function toFileArtifact(artifact: Artifact, file: ArtifactFile): Artifact {
+  const language = getFileLanguage(file);
+  return {
+    id: `${artifact.id}:${file.path}`,
+    title: file.path,
+    type: getFileArtifactType(artifact, file),
+    content: file.content,
+    version: artifact.version,
+    createdAt: artifact.createdAt,
+    ...(language !== undefined ? { language } : {}),
+  };
+}
+
+export function getFileMimeType(file: ArtifactFile): string {
+  const extension = file.path.split('.').pop()?.toLowerCase() ?? '';
+  return MIME_BY_EXTENSION[extension] ?? 'text/plain;charset=utf-8';
 }
 
 /** Code artifacts have nothing to preview, so they open on the code tab. */

@@ -132,6 +132,14 @@ Ask the model to wrap generated content in an `<artifact>` tag:
 
 `type` accepts `code | html | markdown | svg`; `title` and `language` drive the file extension, MIME type and the default Preview/Code tab. The parser strips markup from the visible message and streams the body into the canvas with a stable artifact id.
 
+## Multi-file project artifacts
+
+`Artifact.files?: ArtifactFile[]` where `ArtifactFile = { path, content, language? }`. `content` remains the primary file body (mirrored from `files[0]`) so every existing single-file renderer stays compatible. `ArtifactPanel` shows a file switcher; Code and Diff are per-file, with the previous bundle stored in `previousFiles`. `tree.updateArtifactWithHistory(nodeId, content, title?, filePath?)` revises one file and bumps `v1 → v2`. `createZip()` from `src/lib/zip.ts` produces a real `.zip` bundle with no dependency, sanitizing paths first. Try `/project` in the playground for a three-file React mini-app.
+
+## Model arena
+
+Pass `getNode={(id) => tree.state.nodes[id]}` and `onPickWinner={tree.setActiveLeaf}` to `ChatWorkspace`. Any assistant node with `branchInfo.totalBranches > 1` gets an **Arena Compare** toggle: `ArenaCompare` renders two sibling replies side by side with model name, `tok/s`, artifact badge and a **Pick Winner** button that switches the active branch.
+
 ## Live React artifacts and error recovery
 
 A `code` artifact with `language: "tsx"` or `"jsx"` renders live in the Preview tab: Babel standalone compiles the source inside the same opaque-origin `sandbox="allow-scripts"` iframe, an import map pins React 19 + ReactDOM to one instance, Tailwind's browser build styles the result, and a shimmer covers the canvas until ready. Mount `export default` (or the first named function export). Other code languages stay in the line-numbered CodeViewer.
@@ -150,15 +158,27 @@ Runtime failures are posted to the host as `{ type: "CHATFORK_SANDBOX_ERROR", me
 
 `ReasoningBlock` renders the `reasoning` trace as a `"Thought for X.Xs"` accordion driven by `metadata.status === 'streaming'`: auto-expanded while streaming, folded on completion. `formatReasoningDuration()` and `formatConversationTime()` come from `src/lib/reasoning-utils.ts` and `src/lib/conversation-utils.ts`. The playground exposes `/reasoning`, a sample attachment chip and a three-thread sidebar.
 
+## Copy-paste server routes
+
+`docs/server-blueprints/` has three complete Next.js App Router `POST` handlers that normalize upstream streaming into plain SSE `data:` frames for `streamToChatTree`:
+
+- `nextjs-openai-route.ts` — OpenAI-compatible chat completions (`OPENAI_API_KEY`, model `gpt-4o`).
+- `nextjs-gemini-route.ts` — Gemini `streamGenerateContent?alt=sse` (`GEMINI_API_KEY`, model `gemini-2.5-flash`).
+- `ollama-local-route.ts` — local Ollama `/api/generate` NDJSON, no API key, no network egress.
+
+Copy one to `app/api/chat/route.ts` and call `streamToChatTree({ url: '/api/chat', prompt, tree, signal })`. All three forward `request.signal` for cancellation and instruct the model to emit `<artifact>` tags. Multi-line deltas use one `data:` line per line; the client joins them.
+
 ## Key files
 
-- `src/types/chat.ts` — `Artifact`, `Attachment`, `ChatNode`, `ChatTreeState`, `BranchInfo`, `MessageRole`, `MessageStatus`, `ChatNodeMetadata`.
+- `src/types/chat.ts` — `Artifact`, `ArtifactFile`, `Attachment`, `ChatNode`, `ChatTreeState`, `BranchInfo`, `MessageRole`, `MessageStatus`, `ChatNodeMetadata`.
 - `src/hooks/use-chat-tree.ts` — headless immutable branching engine, artifact index, persistence.
-- `src/components/chat/index.ts` — public barrel: `ChatWorkspace`, `MessageBubble`, `ArtifactPanel`, `ArtifactCard`, `ArtifactSandbox`, `BranchSwitcher`, `PromptInput`, `CodeViewer`, `DiffViewer`, `MarkdownView`, `ReasoningBlock`, `ConversationSidebar`, `BranchTreeModal`, `ThemeCustomizer`, `useChatTree` and all types.
+- `src/components/chat/index.ts` — public barrel: `ChatWorkspace`, `MessageBubble`, `ArtifactPanel`, `ArtifactCard`, `ArtifactSandbox`, `BranchSwitcher`, `PromptInput`, `CodeViewer`, `DiffViewer`, `MarkdownView`, `ReasoningBlock`, `ConversationSidebar`, `BranchTreeModal`, `ThemeCustomizer`, `ArenaCompare`, `useChatTree` and all types.
 - `src/lib/adapters/sse-adapter.ts` — provider-agnostic streaming adapter.
 - `src/lib/adapters/storage-adapter.ts` — `ChatStorageAdapter`, `isChatTreeState`, localStorage/REST/memory factories.
 - `docs/database-schema.sql` — Postgres/Supabase tables, indexes, RLS and REST route blueprint.
 - `src/lib/diff.ts` — pure LCS `computeLineDiff(oldText, newText)`.
+- `src/lib/artifact-history.ts`, `zip.ts` — bundle revision snapshots and the dependency-free ZIP writer.
+- `docs/server-blueprints/` — OpenAI, Gemini and Ollama streaming route templates.
 - `src/lib/branch-layout.ts` — pure DFS tree layout, `countBranches`, `buildActivePathIds`.
 - `src/lib/artifact-utils.ts` — extensions, MIME types, tab defaults, sandboxed HTML/SVG/React `srcDoc` builders, `CHATFORK_SANDBOX_ERROR` guard and `SANDBOX_RUNTIME_TIMEOUT_MESSAGE` fallback.
 - `src/lib/url-share.ts` — gzip/base64url tree encoding into URL fragments.

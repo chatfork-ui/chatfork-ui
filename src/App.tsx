@@ -311,6 +311,8 @@ function Playground({
         onCloseArtifact={() => chat.setActiveArtifact(null)}
         onEditAndBranch={chat.editAndBranch}
         onSwitchBranch={chat.switchBranch}
+        getNode={(nodeId) => chat.state.nodes[nodeId]}
+        onPickWinner={chat.setActiveLeaf}
         commands={SLASH_COMMANDS}
         onCommand={(command: SlashCommand) => chat.sendMessage(command.prompt)}
         quickActions={QUICK_ACTIONS}

@@ -1,15 +1,31 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Code2, Copy, Download, Eye, GitCompareArrows, X, type LucideIcon } from 'lucide-react';
+import {
+  Check,
+  Code2,
+  Copy,
+  Download,
+  Eye,
+  FileArchive,
+  Files,
+  GitCompareArrows,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import { computeLineDiff } from '../../lib/diff';
 import { useIsDesktop } from '../../hooks/use-is-desktop';
 import {
   ARTIFACT_TYPE_LABEL,
+  getArtifactFiles,
   getDefaultTabForArtifact,
+  getFileLanguage,
+  getFileMimeType,
   getFileName,
-  getMimeType,
+  sanitizeFilePath,
+  toFileArtifact,
   type ArtifactTab,
 } from '../../lib/artifact-utils';
+import { createZip } from '../../lib/zip';
 import { cn } from '../../lib/utils';
 import type { Artifact } from '../../types/chat';
 import { ArtifactSandbox } from './artifact-sandbox';
@@ -63,23 +79,50 @@ interface PanelSurfaceProps {
   className?: string | undefined;
 }
 
-/** Keyed by artifact id so switching artifacts resets the tab without an effect. */
+/** Downloads a Blob and revokes it immediately; shared by file and bundle exports. */
+function downloadBlob(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
+/** Keyed by artifact id so switching artifacts resets tab and file selection. */
 function PanelSurface({ artifact, onClose, onFixError, className }: PanelSurfaceProps) {
   const isDesktop = useIsDesktop();
   const [tab, setTab] = useState<ArtifactTab>(() => getDefaultTabForArtifact(artifact));
+  const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const files = useMemo(() => getArtifactFiles(artifact), [artifact]);
+  const isBundle = (artifact.files?.length ?? 0) > 1;
+  // Guard against a revision that removes the currently selected file.
+  const activeFile = files.find((file) => file.path === selectedPath) ?? files[0];
+  const fileArtifact = activeFile === undefined ? artifact : toFileArtifact(artifact, activeFile);
+
+  // Per-file history beats the bundle fallback; the primary file falls back to `previousContent`.
+  const previousText =
+    (activeFile === undefined
+      ? undefined
+      : artifact.previousFiles?.find((file) => file.path === activeFile.path)?.content) ??
+    (activeFile?.path === files[0]?.path ? artifact.previousContent : undefined);
   const diff = useMemo(
     () =>
-      artifact.previousContent === undefined
+      previousText === undefined || activeFile === undefined
         ? null
-        : computeLineDiff(artifact.previousContent, artifact.content),
-    [artifact.previousContent, artifact.content],
+        : computeLineDiff(previousText, activeFile.content),
+    [previousText, activeFile],
   );
+
   const tabs: readonly ArtifactTab[] = diff === null ? ['preview', 'code'] : ['preview', 'code', 'diff'];
   // A revision can disappear between renders; never leave the panel on a dead tab.
-  const activeTab = tab === 'diff' && diff === null ? getDefaultTabForArtifact(artifact) : tab;
+  const preferredTab = getDefaultTabForArtifact(fileArtifact);
+  const activeTab = tab === 'diff' && diff === null ? preferredTab : tab;
 
   useEffect(
     () => () => {
@@ -90,7 +133,7 @@ function PanelSurface({ artifact, onClose, onFixError, className }: PanelSurface
 
   const handleCopy = async (): Promise<void> => {
     try {
-      await navigator.clipboard.writeText(artifact.content);
+      await navigator.clipboard.writeText(activeFile?.content ?? artifact.content);
       setCopied(true);
       if (copyTimer.current !== null) clearTimeout(copyTimer.current);
       copyTimer.current = setTimeout(() => setCopied(false), 1600);
@@ -100,16 +143,21 @@ function PanelSurface({ artifact, onClose, onFixError, className }: PanelSurface
     }
   };
 
-  const handleDownload = (): void => {
-    const blob = new Blob([artifact.content], { type: getMimeType(artifact) });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = getFileName(artifact);
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
+  const handleDownloadFile = (): void => {
+    if (activeFile === undefined) return;
+    downloadBlob(
+      new Blob([activeFile.content], { type: getFileMimeType(activeFile) }),
+      sanitizeFilePath(activeFile.path),
+    );
+  };
+
+  const handleDownloadBundle = (): void => {
+    const bundle = files.map((file) => ({
+      path: sanitizeFilePath(file.path),
+      content: file.content,
+    }));
+    const base = getFileName(artifact).replace(/\.[^.]+$/, '');
+    downloadBlob(new Blob([createZip(bundle)], { type: 'application/zip' }), `${base}.zip`);
   };
 
   return (
@@ -117,7 +165,7 @@ function PanelSurface({ artifact, onClose, onFixError, className }: PanelSurface
       aria-label={`${artifact.title} artifact panel`}
       initial={isDesktop ? { width: '0vw', opacity: 0 } : { x: '100%', opacity: 0.5 }}
       animate={isDesktop ? { width: '50vw', opacity: 1 } : { x: 0, opacity: 1 }}
-      exit={isDesktop ? { width: '0vw', opacity: 0 } : { x: '100%', opacity: 0.5 }}
+      exit={isDesktop ? { width: '0vw', opacity: 0.5 } : { x: '100%', opacity: 0.5 }}
       transition={{ type: 'spring', stiffness: 340, damping: 34, mass: 0.9 }}
       className={cn(
         // Desktop: in-flow flex item, so the chat column compresses instead of being covered.
@@ -137,7 +185,9 @@ function PanelSurface({ artifact, onClose, onFixError, className }: PanelSurface
             <span className="shrink-0 font-mono text-[10px] text-neutral-500">v{artifact.version}</span>
           </div>
           <p className="mt-0.5 truncate font-mono text-[11px] text-neutral-500">
-            {artifact.language ?? getFileName(artifact)}
+            {isBundle
+              ? `${files.length} files · ${activeFile?.path ?? ''}`
+              : (artifact.language ?? getFileName(artifact))}
           </p>
         </div>
 
@@ -149,9 +199,15 @@ function PanelSurface({ artifact, onClose, onFixError, className }: PanelSurface
               <Copy className="size-4" aria-hidden="true" />
             )}
           </IconButton>
-          <IconButton label="Download" onClick={handleDownload}>
-            <Download className="size-4" aria-hidden="true" />
-          </IconButton>
+          {isBundle ? (
+            <IconButton label="Download bundle" onClick={handleDownloadBundle}>
+              <FileArchive className="size-4" aria-hidden="true" />
+            </IconButton>
+          ) : (
+            <IconButton label="Download" onClick={handleDownloadFile}>
+              <Download className="size-4" aria-hidden="true" />
+            </IconButton>
+          )}
           <IconButton label="Close" onClick={onClose}>
             <X className="size-4" aria-hidden="true" />
           </IconButton>
@@ -189,17 +245,53 @@ function PanelSurface({ artifact, onClose, onFixError, className }: PanelSurface
         })}
       </div>
 
+      {isBundle && (
+        <div className="flex shrink-0 items-center gap-2 border-b border-white/10 bg-black/20 px-4 py-2">
+          <Files className="size-3.5 shrink-0 text-neutral-500" aria-hidden="true" />
+          <div role="group" aria-label="Project files" className="flex min-w-0 flex-1 gap-1 overflow-x-auto">
+            {files.map((file) => (
+              <button
+                key={file.path}
+                type="button"
+                aria-pressed={file.path === activeFile?.path}
+                onClick={() => setSelectedPath(file.path)}
+                className={cn(
+                  'shrink-0 rounded-md border px-2 py-1 font-mono text-[11px] transition-colors focus-visible:outline-2 focus-visible:outline-indigo-400',
+                  file.path === activeFile?.path
+                    ? 'border-indigo-400/40 bg-indigo-500/15 text-indigo-200'
+                    : 'border-transparent text-neutral-500 hover:bg-white/5 hover:text-neutral-300',
+                )}
+              >
+                {file.path}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={handleDownloadBundle}
+            className="hidden shrink-0 items-center gap-1 rounded-md border border-white/10 px-2 py-1 text-[11px] text-neutral-400 transition-colors hover:bg-white/5 hover:text-neutral-100 sm:flex"
+          >
+            <FileArchive className="size-3" aria-hidden="true" />
+            .zip
+          </button>
+        </div>
+      )}
+
       <div role="tabpanel" className="min-h-0 flex-1 overflow-auto p-4">
-        {activeTab === 'diff' && diff !== null ? (
-          <DiffViewer
-            before={artifact.previousContent ?? ''}
-            after={artifact.content}
+        {activeTab === 'diff' && diff !== null && activeFile !== undefined ? (
+          <DiffViewer before={previousText ?? ''} after={activeFile.content} className="h-full" />
+        ) : activeTab === 'preview' ? (
+          <ArtifactSandbox
+            artifact={fileArtifact}
+            onFixError={onFixError}
+            className="h-full min-h-64"
+          />
+        ) : (
+          <CodeViewer
+            content={activeFile?.content ?? artifact.content}
+            language={activeFile === undefined ? artifact.language : getFileLanguage(activeFile)}
             className="h-full"
           />
-        ) : activeTab === 'preview' ? (
-          <ArtifactSandbox artifact={artifact} onFixError={onFixError} className="h-full min-h-64" />
-        ) : (
-          <CodeViewer content={artifact.content} language={artifact.language} className="h-full" />
         )}
       </div>
     </motion.aside>

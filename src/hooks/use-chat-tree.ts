@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isChatTreeState, type ChatStorageAdapter } from '../lib/adapters/storage-adapter';
+import { applyArtifactPatch, revisionArtifact } from '../lib/artifact-history';
 import type {
   Artifact,
   Attachment,
@@ -45,8 +46,13 @@ export interface UseChatTreeResult {
     attachments?: Attachment[] | undefined,
   ) => string;
   updateMessage: (nodeId: string, updates: MessageUpdate) => void;
-  /** Revisions an artifact in place: bumps `version` and snapshots `previousContent`. */
-  updateArtifactWithHistory: (nodeId: string, newContent: string, newTitle?: string) => boolean;
+  /** Revisions an artifact in place; `filePath` targets one file of a project bundle. */
+  updateArtifactWithHistory: (
+    nodeId: string,
+    newContent: string,
+    newTitle?: string,
+    filePath?: string,
+  ) => boolean;
   editAndBranch: (nodeId: string, newContent: string) => string | null;
   switchBranch: (nodeId: string, direction: 'prev' | 'next') => void;
   /** Jumps to a node's branch (descending to its latest descendant). */
@@ -365,18 +371,9 @@ export function useChatTree(
         const node = prev.nodes[nodeId];
         if (!node) return prev;
 
-        // An explicit version bump from an adapter snapshots the old content for diffs.
+        // An explicit version bump from an adapter snapshots content and the whole bundle.
         // Streaming patches keep version 1, so they never inflate the revision counter.
-        const patch = updates.artifact;
-        const existing = node.artifact;
-        const nextArtifact =
-          patch !== undefined &&
-          existing !== undefined &&
-          patch.id === existing.id &&
-          patch.version > existing.version &&
-          patch.content !== existing.content
-            ? { ...patch, previousContent: patch.previousContent ?? existing.content }
-            : patch;
+        const nextArtifact = applyArtifactPatch(node.artifact, updates.artifact);
 
         // Explicit `undefined` checks keep optional patches from erasing existing values.
         const next: ChatNode = {
@@ -400,18 +397,11 @@ export function useChatTree(
   );
 
   const updateArtifactWithHistory = useCallback<UseChatTreeResult['updateArtifactWithHistory']>(
-    (nodeId, newContent, newTitle) => {
+    (nodeId, newContent, newTitle, filePath) => {
       const previous = stateRef.current.nodes[nodeId]?.artifact;
       if (previous === undefined) return false;
 
-      const revision: Artifact = {
-        ...previous,
-        title: newTitle ?? previous.title,
-        content: newContent,
-        previousContent: previous.content,
-        version: previous.version + 1,
-        createdAt: Date.now(),
-      };
+      const revision: Artifact = revisionArtifact(previous, newContent, newTitle, filePath);
       commit((prev) => {
         const node = prev.nodes[nodeId];
         if (node === undefined) return prev;

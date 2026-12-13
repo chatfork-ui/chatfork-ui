@@ -5,6 +5,7 @@
  * these paths as-is and internal file layout may evolve between releases.
  */
 
+export { ArenaCompare, type ArenaCompareProps } from './arena-compare';
 export { ArtifactCard, type ArtifactCardProps } from './artifact-card';
 export { ArtifactPanel, type ArtifactPanelProps } from './artifact-panel';
 export { ArtifactSandbox, type ArtifactSandboxProps } from './artifact-sandbox';
@@ -52,15 +53,23 @@ export {
   SANDBOX_RUNTIME_TIMEOUT_MESSAGE,
   buildReactSrcDoc,
   getDefaultTab,
+  getArtifactFiles,
   getDefaultTabForArtifact,
+  getFileArtifactType,
   getFileExtension,
+  getFileLanguage,
+  getFileMimeType,
   getFileName,
   getMimeType,
   isLiveCodeArtifact,
   isSandboxErrorMessage,
+  sanitizeFilePath,
+  toFileArtifact,
   type ArtifactTab,
   type SandboxErrorMessage,
 } from '../../lib/artifact-utils';
+export { applyArtifactPatch, revisionArtifact } from '../../lib/artifact-history';
+export { createZip } from '../../lib/zip';
 export { buildShareUrl, decodeTreeFromHash, encodeTreeToHash } from '../../lib/url-share';
 export {
   attachmentFromFile,
@@ -83,6 +92,7 @@ export {
 
 export type {
   Artifact,
+  ArtifactFile,
   ArtifactType,
   Attachment,
   BranchInfo,

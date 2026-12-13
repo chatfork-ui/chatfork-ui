@@ -53,6 +53,11 @@ export function ArtifactCard({ artifact, isActive, onSelect }: ArtifactCardProps
         </span>
         <span className="mt-1 flex items-center gap-2 text-[11px] text-neutral-500">
           <span>{ARTIFACT_TYPE_LABEL[artifact.type]}</span>
+          {(artifact.files?.length ?? 0) > 1 && (
+            <span className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-neutral-400">
+              {artifact.files?.length} files
+            </span>
+          )}
           {artifact.language !== undefined && (
             <span className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-neutral-400">
               {artifact.language}

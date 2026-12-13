@@ -74,6 +74,42 @@ describe('MessageBubble', () => {
     expect(list.querySelectorAll('a')).toHaveLength(1);
   });
 
+  it('toggles an inline arena for assistant replies with siblings', () => {
+    const current = assistant('Answer A');
+    const other = { ...assistant('Answer B'), id: 'a2' };
+    const onPickWinner = vi.fn();
+
+    render(
+      <MessageBubble
+        node={current}
+        branchInfo={{
+          currentIndex: 1,
+          totalBranches: 2,
+          hasPrev: false,
+          hasNext: true,
+          siblingIds: ['a1', 'a2'],
+        }}
+        isActiveArtifact={false}
+        onSelectArtifact={vi.fn()}
+        onEditAndBranch={vi.fn()}
+        onSwitchBranch={vi.fn()}
+        getNode={(id) => (id === 'a1' ? current : id === 'a2' ? other : undefined)}
+        onPickWinner={onPickWinner}
+      />,
+    );
+
+    expect(screen.queryByRole('region', { name: 'Model arena comparison' })).toBeNull();
+    const toggle = screen.getByRole('button', { name: 'Arena Compare' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('region', { name: 'Model arena comparison' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pick reply 2' }));
+    expect(onPickWinner).toHaveBeenCalledWith('a2');
+  });
+
   it('shows a collapsible reasoning accordion above the answer', () => {
     const node = assistant('Final answer.');
     node.reasoning = 'Consider the tree shape first.';

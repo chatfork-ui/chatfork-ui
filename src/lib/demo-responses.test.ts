@@ -41,6 +41,19 @@ describe('demo-responses', () => {
     expect(response.artifact).toBeNull();
   });
 
+  it('generates a three-file project artifact with a previewable primary file', () => {
+    expect(SLASH_COMMANDS.some((command) => command.label === '/project')).toBe(true);
+
+    const artifact = createDemoResponse('/project').artifact;
+    expect(artifact?.files?.map((file) => file.path)).toEqual([
+      'src/App.tsx',
+      'src/useCounter.ts',
+      'src/styles.css',
+    ]);
+    expect(artifact?.content).toBe(artifact?.files?.[0]?.content);
+    expect(artifact?.files?.[1]?.content).toContain('useCounter');
+  });
+
   it('provides a serializable sample file attachment', () => {
     const attachment = createSampleAttachment();
     expect(attachment.type).toBe('file');

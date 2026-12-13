@@ -8,15 +8,27 @@
 
 export type ArtifactType = 'code' | 'html' | 'markdown' | 'svg';
 
+/** One file in a multi-file project artifact. Paths are repo-relative, never absolute. */
+export interface ArtifactFile {
+  path: string;
+  content: string;
+  language?: string;
+}
+
 export interface Artifact {
   id: string;
   title: string;
   type: ArtifactType;
   /** Language hint for `code` artifacts (e.g. "tsx"); omitted for other types. */
   language?: string;
+  /** Primary file body. For projects this mirrors `files[0].content`, so old renderers keep working. */
   content: string;
   /** Snapshot from before the last revision, used to render diff views. */
   previousContent?: string;
+  /** Extra files for a project bundle; absent means a classic single-file artifact. */
+  files?: ArtifactFile[];
+  /** Whole-bundle snapshot from before the last revision, keyed by path. */
+  previousFiles?: ArtifactFile[];
   /** Monotonically increasing revision counter, starting at 1. */
   version: number;
   /** Epoch milliseconds; a number keeps the whole tree JSON-serializable. */

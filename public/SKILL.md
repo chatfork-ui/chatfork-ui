@@ -155,6 +155,26 @@ Instruct the model to wrap generated content in an `<artifact>` tag:
 
 `type` accepts `code | html | markdown | svg`. `title` and `language` drive the file extension, MIME type and the default Preview/Code tab. The adapter strips the markup from the visible message and streams the body into the canvas with one stable artifact id.
 
+## Multi-file projects
+
+For generated apps, set `files: ArtifactFile[]` on the artifact and mirror `files[0].content` into `content` for backwards compatibility. `ArtifactPanel` adds a file switcher; Code/Diff use the selected file's `previousFiles` entry. Revise one file with `tree.updateArtifactWithHistory(nodeId, source, undefined, 'src/App.tsx')`. `createZip()` in `src/lib/zip.ts` builds the bundle download. `/project` in the playground produces a three-file React mini-app.
+
+## Model arena
+
+To let users compare sibling replies, pass `getNode={(id) => tree.state.nodes[id]}` and `onPickWinner={tree.setActiveLeaf}` to `ChatWorkspace`. `MessageBubble` then shows an **Arena Compare** toggle for assistant nodes with `totalBranches > 1`. `onPickWinner` must use `setActiveLeaf` (not `updateMessage`) so the chosen branch becomes the active thread.
+
+## Server blueprints
+
+Copy one file from `docs/server-blueprints/` to `app/api/chat/route.ts`:
+
+| File | Provider | Required setup |
+| --- | --- | --- |
+| `nextjs-openai-route.ts` | OpenAI-compatible | `OPENAI_API_KEY` |
+| `nextjs-gemini-route.ts` | Gemini streaming | `GEMINI_API_KEY` |
+| `ollama-local-route.ts` | Local Ollama | `ollama serve` + `ollama pull llama3.2` |
+
+All three emit plain SSE `data:` frames (one line per delta line) plus `[DONE]`, forward `request.signal`, and instruct the model to emit `<artifact>` tags. Client code stays identical: `streamToChatTree({ url: '/api/chat', prompt, tree, signal })`.
+
 ## Guardrails
 
 - **Never** add `allow-same-origin` to the artifact iframe's `sandbox="allow-scripts"` — that combination lets generated code reach the host origin.
@@ -171,4 +191,5 @@ Instruct the model to wrap generated content in an `<artifact>` tag:
 - `src/components/chat/index.ts` — the authoritative public barrel.
 - `src/lib/adapters/storage-adapter.ts` — persistence contract and the three factories.
 - `docs/database-schema.sql` — Postgres/Supabase schema and REST route blueprint.
+- `docs/server-blueprints/` — copy-paste OpenAI, Gemini and Ollama streaming routes.
 - `README.md` — features, architecture, development scripts.
