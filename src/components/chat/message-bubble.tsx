@@ -33,6 +33,8 @@ export interface MessageBubbleProps {
   /** Resolves sibling ids into nodes; enables the inline Arena comparison when supplied. */
   getNode?: ((nodeId: string) => ChatNode | undefined) | undefined;
   onPickWinner?: ((nodeId: string) => void) | undefined;
+  /** Hides measured throughput under the reply when the user turns metrics off. */
+  showTokenMetrics?: boolean | undefined;
 }
 
 const ATTACHMENT_PILL =
@@ -123,6 +125,7 @@ export function MessageBubble({
   onSwitchBranch,
   getNode,
   onPickWinner,
+  showTokenMetrics = true,
 }: MessageBubbleProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [showArena, setShowArena] = useState(false);
@@ -284,7 +287,7 @@ export function MessageBubble({
           {node.metadata.model !== undefined && (
             <span className="font-mono">{node.metadata.model}</span>
           )}
-          {node.metadata.tokensPerSecond !== undefined && (
+          {showTokenMetrics && node.metadata.tokensPerSecond !== undefined && (
             <span className="font-mono">{node.metadata.tokensPerSecond.toFixed(1)} tok/s</span>
           )}
           <button

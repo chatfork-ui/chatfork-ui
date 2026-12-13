@@ -9,6 +9,13 @@ export interface SimulatedChat extends UseChatTreeResult {
   stopGenerating: () => void;
 }
 
+export interface SimulatedChatOptions {
+  /** False keeps the canvas closed when a reply attaches an artifact. Defaults to true. */
+  autoOpenArtifacts?: boolean | undefined;
+  /** Model label written to streamed assistant metadata. */
+  model?: string | undefined;
+}
+
 const TOKEN_INTERVAL_MS = 32;
 const SIMULATED_MODEL = 'playground-local';
 const SIMULATED_TPS = 24.5;
@@ -19,14 +26,25 @@ const SIMULATED_TPS = 24.5;
  * It only speaks the `useChatTree` contract (append + streaming updates), which is
  * exactly what an OpenAI/Gemini/Vercel AI SDK adapter would do at the edge.
  */
-export function useSimulatedChat(initialState?: ChatTreeState): SimulatedChat {
+export function useSimulatedChat(
+  initialState?: ChatTreeState,
+  options?: SimulatedChatOptions,
+): SimulatedChat {
   const tree = useChatTree(initialState);
   const { appendMessage, updateMessage, setActiveArtifact } = tree;
   const activeLeafId = tree.state.activeLeafId;
+  const autoOpenArtifacts = options?.autoOpenArtifacts ?? true;
+  const model = options?.model ?? SIMULATED_MODEL;
 
   const [isStreaming, setIsStreaming] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const streamingNodeIdRef = useRef<string | null>(null);
+  // Read at stream completion so toggling the setting mid-reply still applies.
+  const autoOpenRef = useRef(autoOpenArtifacts);
+
+  useEffect(() => {
+    autoOpenRef.current = autoOpenArtifacts;
+  }, [autoOpenArtifacts]);
 
   const clearTimer = useCallback((): void => {
     if (timerRef.current !== null) {
@@ -59,7 +77,7 @@ export function useSimulatedChat(initialState?: ChatTreeState): SimulatedChat {
         attachments.length > 0 ? [...attachments] : undefined,
       );
       const assistantId = appendMessage(userId, 'assistant', '');
-      updateMessage(assistantId, { metadata: { status: 'streaming', model: SIMULATED_MODEL } });
+      updateMessage(assistantId, { metadata: { status: 'streaming', model } });
 
       const response = createDemoResponse(trimmed, attachments);
       // Reasoning is attached before the first token so the accordion opens while
@@ -89,7 +107,9 @@ export function useSimulatedChat(initialState?: ChatTreeState): SimulatedChat {
           });
           // Opening the canvas here closes the "Fix with AI" loop: a repaired
           // artifact replaces the broken preview as soon as it is attached.
-          if (response.artifact !== null) setActiveArtifact(response.artifact.id);
+          if (response.artifact !== null && autoOpenRef.current) {
+            setActiveArtifact(response.artifact.id);
+          }
           streamingNodeIdRef.current = null;
           setIsStreaming(false);
           return;
@@ -100,7 +120,7 @@ export function useSimulatedChat(initialState?: ChatTreeState): SimulatedChat {
         updateMessage(assistantId, { content: accumulated });
       }, TOKEN_INTERVAL_MS);
     },
-    [activeLeafId, appendMessage, clearTimer, setActiveArtifact, updateMessage],
+    [activeLeafId, appendMessage, clearTimer, model, setActiveArtifact, updateMessage],
   );
 
   return { ...tree, isStreaming, sendMessage, stopGenerating };

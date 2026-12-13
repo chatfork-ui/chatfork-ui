@@ -45,6 +45,8 @@ export interface ChatWorkspaceProps {
   /** Resolves branch ids into nodes; enables inline Arena comparison in bubbles. */
   getNode?: ((nodeId: string) => ChatNode | undefined) | undefined;
   onPickWinner?: ((nodeId: string) => void) | undefined;
+  /** Forwarded to message bubbles so the tok/s badge can be hidden live. */
+  showTokenMetrics?: boolean | undefined;
 }
 
 /** Distance from the bottom (px) within which the feed is considered "pinned". */
@@ -72,6 +74,7 @@ export function ChatWorkspace({
   onFixError,
   getNode,
   onPickWinner,
+  showTokenMetrics = true,
 }: ChatWorkspaceProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [isPinned, setIsPinned] = useState(true);
@@ -143,6 +146,7 @@ export function ChatWorkspace({
                     onSwitchBranch={onSwitchBranch}
                     getNode={getNode}
                     onPickWinner={onPickWinner}
+                    showTokenMetrics={showTokenMetrics}
                   />
                 ))
               )}

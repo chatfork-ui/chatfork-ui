@@ -1,11 +1,22 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Check, Copy, GitBranch, GitFork, RotateCcw, Share2, Terminal } from 'lucide-react';
+import {
+  Check,
+  Copy,
+  GitBranch,
+  GitFork,
+  RotateCcw,
+  Settings,
+  Share2,
+  Terminal,
+} from 'lucide-react';
 import { ChatWorkspace } from './components/chat/chat-workspace';
 import { ConversationSidebar, type ConversationSummary } from './components/chat/conversation-sidebar';
 import { ThemeCustomizer } from './components/chat/theme-customizer';
 import { useAccentTheme } from './hooks/use-accent-theme';
+import { useChatSettings } from './hooks/use-chat-settings';
 import { useSimulatedChat } from './hooks/use-simulated-chat';
 import type { AccentPresetId } from './lib/accent-presets';
+import type { ChatSettings } from './lib/chat-settings';
 import { countBranches } from './lib/branch-layout';
 import {
   breakPricingComponent,
@@ -27,6 +38,11 @@ import type { ChatNode, ChatTreeState } from './types/chat';
 const BranchTreeModal = lazy(() =>
   import('./components/chat/branch-tree-modal').then((module) => ({
     default: module.BranchTreeModal,
+  })),
+);
+const SettingsModal = lazy(() =>
+  import('./components/chat/settings-modal').then((module) => ({
+    default: module.SettingsModal,
   })),
 );
 
@@ -79,6 +95,7 @@ interface TopBarProps {
   isStreaming: boolean;
   onReset: () => void;
   onOpenTreeMap: () => void;
+  onOpenSettings: () => void;
   onShare: () => Promise<boolean>;
   branchCount: number;
   accent: AccentPresetId;
@@ -86,7 +103,16 @@ interface TopBarProps {
 }
 
 /** Finished-product chrome: brand, accent picker, install command, repository link and demo reset. */
-function TopBar({ isStreaming, onReset, onOpenTreeMap, onShare, branchCount, accent, onAccentChange }: TopBarProps) {
+function TopBar({
+  isStreaming,
+  onReset,
+  onOpenTreeMap,
+  onOpenSettings,
+  onShare,
+  branchCount,
+  accent,
+  onAccentChange,
+}: TopBarProps) {
   const [copied, setCopied] = useState(false);
   const [shared, setShared] = useState(false);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -139,6 +165,17 @@ function TopBar({ isStreaming, onReset, onOpenTreeMap, onShare, branchCount, acc
 
       <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
         <ThemeCustomizer value={accent} onChange={onAccentChange} />
+
+        <button
+          type="button"
+          aria-label="Chat settings"
+          title="Model, prompt, interface and data settings"
+          onClick={onOpenSettings}
+          className="flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 text-xs font-medium text-neutral-200 transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-indigo-400"
+        >
+          <Settings className="size-3.5" aria-hidden="true" />
+          <span className="hidden sm:inline">Settings</span>
+        </button>
 
         <button
           type="button"
@@ -215,6 +252,9 @@ interface PlaygroundProps {
   onReset: () => void;
   accent: AccentPresetId;
   onAccentChange: (id: AccentPresetId) => void;
+  settings: ChatSettings;
+  onSettingsChange: (patch: Partial<ChatSettings>) => void;
+  onClearHistory: () => void;
   initialState?: ChatTreeState | undefined;
   sidebarOpen: boolean;
   onToggleSidebar: () => void;
@@ -229,6 +269,9 @@ function Playground({
   onReset,
   accent,
   onAccentChange,
+  settings,
+  onSettingsChange,
+  onClearHistory,
   initialState,
   sidebarOpen,
   onToggleSidebar,
@@ -241,8 +284,12 @@ function Playground({
   // Lazy seed: one fresh tree per playground mount, which is how "Reset Demo" works.
   // A decoded share link takes precedence over the default welcome thread.
   const [seed] = useState(() => initialState ?? createWelcomeState());
-  const chat = useSimulatedChat(seed);
+  const chat = useSimulatedChat(seed, {
+    autoOpenArtifacts: settings.autoOpenArtifacts,
+    model: settings.model,
+  });
   const [treeMapOpen, setTreeMapOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const handleShare = useCallback(async (): Promise<boolean> => {
     try {
@@ -261,7 +308,7 @@ function Playground({
       );
       if (target?.artifact === undefined) return;
       chat.updateArtifactWithHistory(target.id, refineWelcomeCard(target.artifact.version));
-      chat.setActiveArtifact(target.artifact.id);
+      if (settings.autoOpenArtifacts) chat.setActiveArtifact(target.artifact.id);
       return;
     }
 
@@ -278,7 +325,7 @@ function Playground({
           ? refinePricingComponent(target.artifact.version)
           : breakPricingComponent();
       chat.updateArtifactWithHistory(target.id, nextContent, 'PricingCard.tsx');
-      chat.setActiveArtifact(target.artifact.id);
+      if (settings.autoOpenArtifacts) chat.setActiveArtifact(target.artifact.id);
     }
   };
 
@@ -301,6 +348,7 @@ function Playground({
             isStreaming={chat.isStreaming}
             onReset={onReset}
             onOpenTreeMap={() => setTreeMapOpen(true)}
+            onOpenSettings={() => setSettingsOpen(true)}
             onShare={handleShare}
             branchCount={countBranches(chat.state)}
             accent={accent}
@@ -319,6 +367,7 @@ function Playground({
         onSwitchBranch={chat.switchBranch}
         getNode={(nodeId) => chat.state.nodes[nodeId]}
         onPickWinner={chat.setActiveLeaf}
+        showTokenMetrics={settings.showTokenMetrics}
         commands={SLASH_COMMANDS}
         onCommand={(command: SlashCommand) => chat.sendMessage(command.prompt)}
         quickActions={QUICK_ACTIONS}
@@ -338,6 +387,17 @@ function Playground({
               chat.setActiveLeaf(nodeId);
               setTreeMapOpen(false);
             }}
+          />
+        </Suspense>
+      )}
+      {settingsOpen && (
+        <Suspense fallback={null}>
+          <SettingsModal
+            isOpen={settingsOpen}
+            onClose={() => setSettingsOpen(false)}
+            settings={settings}
+            onChange={onSettingsChange}
+            onClearHistory={onClearHistory}
           />
         </Suspense>
       )}
@@ -371,6 +431,8 @@ export function App() {
   const [sharedState, setSharedState] = useState<ChatTreeState | null>(null);
   // Owned above the keyed playground so "Reset Demo" keeps the chosen accent.
   const accent = useAccentTheme();
+  // Preferences live here too, so clearing history and resetting never lose them.
+  const { settings, update: updateSettings, clearHistory } = useChatSettings();
   // Thread list lives above the keyed playground so switching chats keeps the list.
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [conversations, setConversations] = useState<ConversationSummary[]>(() => [
@@ -397,6 +459,13 @@ export function App() {
     }
     setSession((value) => value + 1);
   }, []);
+
+  const handleClearHistory = useCallback((): void => {
+    clearHistory();
+    setConversations([...INITIAL_CONVERSATIONS]);
+    setActiveConversationId('demo-current');
+    resetPlayground();
+  }, [clearHistory, resetPlayground]);
 
   const handleNewChat = useCallback((): void => {
     const id = `demo-chat-${Date.now().toString(36)}`;
@@ -430,6 +499,9 @@ export function App() {
       key={`${session}-${sharedState === null ? 'seed' : 'shared'}`}
       accent={accent.presetId}
       onAccentChange={accent.setPresetId}
+      settings={settings}
+      onSettingsChange={updateSettings}
+      onClearHistory={handleClearHistory}
       onReset={resetPlayground}
       initialState={sharedState ?? undefined}
       sidebarOpen={sidebarOpen}

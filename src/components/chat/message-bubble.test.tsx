@@ -74,6 +74,26 @@ describe('MessageBubble', () => {
     expect(list.querySelectorAll('a')).toHaveLength(1);
   });
 
+  it('hides the tok/s badge when token metrics are disabled', () => {
+    const node = assistant('Measured reply.');
+    node.metadata = { status: 'completed', model: 'gpt-4o', tokensPerSecond: 24.5 };
+    const props = {
+      node,
+      branchInfo: null,
+      isActiveArtifact: false,
+      onSelectArtifact: vi.fn(),
+      onEditAndBranch: vi.fn(),
+      onSwitchBranch: vi.fn(),
+    };
+
+    const { rerender } = render(<MessageBubble {...props} showTokenMetrics />);
+    expect(screen.getByText('24.5 tok/s')).toBeTruthy();
+
+    rerender(<MessageBubble {...props} showTokenMetrics={false} />);
+    expect(screen.queryByText('24.5 tok/s')).toBeNull();
+    expect(screen.getByText('gpt-4o')).toBeTruthy();
+  });
+
   it('renders native video and audio players for allow-listed media URLs', () => {
     const node = assistant('Media attached');
     node.attachments = [

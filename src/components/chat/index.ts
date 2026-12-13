@@ -23,6 +23,7 @@ export { MarkdownView, type MarkdownViewProps } from './markdown-view';
 export { MessageBubble, type MessageBubbleProps } from './message-bubble';
 export { PromptInput, type PromptInputProps } from './prompt-input';
 export { ReasoningBlock, type ReasoningBlockProps } from './reasoning-block';
+export { SettingsModal, type SettingsModalProps } from './settings-modal';
 export { ThemeCustomizer, type ThemeCustomizerProps } from './theme-customizer';
 
 export {
@@ -33,6 +34,17 @@ export {
   type UseChatTreeResult,
 } from '../../hooks/use-chat-tree';
 export { useAccentTheme, type AccentTheme } from '../../hooks/use-accent-theme';
+export { useChatSettings, type ChatSettingsController } from '../../hooks/use-chat-settings';
+export {
+  CHAT_MODELS,
+  CHAT_SETTINGS_KEY,
+  DEFAULT_CHAT_SETTINGS,
+  clearChatLocalHistory,
+  loadChatSettings,
+  normalizeChatSettings,
+  saveChatSettings,
+  type ChatSettings,
+} from '../../lib/chat-settings';
 export {
   createLocalStorageAdapter,
   createMemoryAdapter,

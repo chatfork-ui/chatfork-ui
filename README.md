@@ -59,6 +59,7 @@ ChatFork models a conversation as a **tree**, not a list, and renders generated 
 - **Model arena** — assistant replies with sibling branches get an inline **Arena Compare** toggle: two columns with model and `tok/s`, plus **Pick Winner** to switch the active branch.
 - **Conversation Tree Map** — an interactive node graph with active-path highlighting and keyboard focus trapping/restoration; click any node to jump straight to that branch, or download the graph with **Export JSON**.
 - **Live accent customizer** — a Palette popover with five presets (Indigo, Emerald, Violet, Rose, Monochrome) applied through CSS custom properties, plus a one-click CSS snippet copy.
+- **Chat Settings modal** — an accessible `⚙️` dialog (Escape, focus trap, focus restoration) with Model & Instructions and Interface & Data tabs. Model, system prompt, temperature, auto-open artifacts and `tok/s` visibility persist to `localStorage` and apply live; clearing local history needs an explicit confirmation and keeps your preferences.
 - **AI-agent ready** — `/llms.txt` and `/SKILL.md` let Cursor, Claude Code, Windsurf and OpenCode install and wire the registry autonomously.
 - **Streaming-first** — token-by-token content updates, a pulsing cursor, `model` / `tok/s` metadata, and Stop generating (button or `Escape` when no dialog/popover is open).
 - **Smart auto-scroll** — sticks to the bottom during streaming unless you scroll away; a floating button brings you back.

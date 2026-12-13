@@ -52,4 +52,28 @@ describe('useSimulatedChat attachment replies', () => {
     expect(reply?.content).toContain('Summarise these');
     expect(reply?.content).toContain('clip.mp4');
   });
+
+  it('honours the configured model and autoOpenArtifacts=false', () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() =>
+      useSimulatedChat(undefined, {
+        autoOpenArtifacts: false,
+        model: 'claude-3-7-sonnet',
+      }),
+    );
+
+    act(() => {
+      result.current.sendMessage('/artifact-html');
+    });
+    act(() => {
+      vi.advanceTimersByTime(30_000);
+    });
+
+    const reply = Object.values(result.current.state.nodes).find(
+      (node) => node.role === 'assistant',
+    );
+    expect(reply?.artifact).toBeDefined();
+    expect(reply?.metadata.model).toBe('claude-3-7-sonnet');
+    expect(result.current.activeArtifact).toBeNull();
+  });
 });
