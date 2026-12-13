@@ -478,8 +478,46 @@ export function breakPricingComponent(): string {
   return TSX_COMPONENT_BROKEN;
 }
 
+function joinNames(names: readonly string[]): string {
+  if (names.length === 0) return '';
+  if (names.length === 1) return names[0] ?? '';
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1] ?? ''}`;
+}
+
+/** Human acknowledgement that names the actual uploads so attachment-only sends feel answered. */
+export function createAttachmentResponse(
+  prompt: string,
+  attachments: readonly Attachment[],
+): DemoResponse {
+  const counts: Record<Attachment['type'], number> = { image: 0, video: 0, audio: 0, file: 0 };
+  const names: string[] = [];
+  for (const attachment of attachments) {
+    counts[attachment.type] += 1;
+    names.push(`\`${attachment.name}\``);
+  }
+
+  const kinds: string[] = [];
+  if (counts.image > 0) kinds.push(`${counts.image} image${counts.image === 1 ? '' : 's'}`);
+  if (counts.video > 0) kinds.push(`${counts.video} video${counts.video === 1 ? '' : 's'}`);
+  if (counts.audio > 0) kinds.push(`${counts.audio} audio clip${counts.audio === 1 ? '' : 's'}`);
+  if (counts.file > 0) kinds.push(`${counts.file} document${counts.file === 1 ? '' : 's'}`);
+
+  const noun = attachments.length === 1 ? 'file is' : 'files are';
+  const pronoun = attachments.length === 1 ? 'it' : 'them';
+  const note = prompt.trim() === '' ? '' : ` Your note was: "${prompt.trim()}".`;
+  return {
+    text: `I received ${joinNames(names)} — ${kinds.join(' and ')}. The ${noun} attached to your message above, so I can reference ${pronoun} while we work.${note} This playground stays local: wire a provider adapter to send the file contents to a real model.`,
+    artifact: null,
+  };
+}
+
 /** Maps a prompt (slash command or free text) to a deterministic streamed response. */
-export function createDemoResponse(prompt: string): DemoResponse {
+export function createDemoResponse(
+  prompt: string,
+  attachments: readonly Attachment[] = [],
+): DemoResponse {
+  if (attachments.length > 0) return createAttachmentResponse(prompt, attachments);
+
   const key = prompt.trim().toLowerCase().split(/\s+/)[0] ?? '';
   const build = RESPONSES[key];
   if (build !== undefined) return build();

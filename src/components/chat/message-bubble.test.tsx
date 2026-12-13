@@ -74,6 +74,39 @@ describe('MessageBubble', () => {
     expect(list.querySelectorAll('a')).toHaveLength(1);
   });
 
+  it('renders native video and audio players for allow-listed media URLs', () => {
+    const node = assistant('Media attached');
+    node.attachments = [
+      { id: 'v1', name: 'demo.mp4', type: 'video', url: 'blob:http://localhost/demo' },
+      { id: 'a1', name: 'voice.mp3', type: 'audio', url: 'https://example.com/voice.mp3' },
+    ];
+
+    const { container } = renderBubble(node);
+
+    const video = container.querySelector('video');
+    const audio = container.querySelector('audio');
+    expect(video).not.toBeNull();
+    expect(video?.getAttribute('src')).toBe('blob:http://localhost/demo');
+    expect(video?.hasAttribute('controls')).toBe(true);
+    expect(video?.getAttribute('aria-label')).toBe('demo.mp4');
+    expect(audio).not.toBeNull();
+    expect(audio?.getAttribute('src')).toBe('https://example.com/voice.mp3');
+    expect(audio?.hasAttribute('controls')).toBe(true);
+    expect(audio?.getAttribute('aria-label')).toBe('voice.mp3');
+  });
+
+  it('falls back to a file pill when a media URL is not allow-listed', () => {
+    const node = assistant('Media attached');
+    node.attachments = [
+      { id: 'v2', name: 'unsafe.mp4', type: 'video', url: 'javascript:alert(1)' },
+    ];
+
+    const { container } = renderBubble(node);
+
+    expect(container.querySelector('video')).toBeNull();
+    expect(screen.getByRole('list', { name: 'Attachments' }).textContent).toContain('unsafe.mp4');
+  });
+
   it('toggles an inline arena for assistant replies with siblings', () => {
     const current = assistant('Answer A');
     const other = { ...assistant('Answer B'), id: 'a2' };

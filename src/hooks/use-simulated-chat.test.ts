@@ -1,0 +1,55 @@
+import { act, cleanup, renderHook } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Attachment } from '../types/chat';
+import { useSimulatedChat, type SimulatedChat } from './use-simulated-chat';
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  localStorage.clear();
+});
+
+const media: readonly Attachment[] = [
+  { id: 'a1', name: 'clip.mp4', type: 'video', url: 'blob:http://localhost/clip' },
+  { id: 'a2', name: 'brief.md', type: 'file', url: '' },
+];
+
+function streamToCompletion(send: (chat: SimulatedChat) => void) {
+  vi.useFakeTimers();
+  const hook = renderHook(() => useSimulatedChat());
+  act(() => {
+    send(hook.result.current);
+  });
+  act(() => {
+    vi.advanceTimersByTime(30_000);
+  });
+  return hook;
+}
+
+describe('useSimulatedChat attachment replies', () => {
+  it('accepts an attachment-only send and names the files and their types', () => {
+    const { result } = streamToCompletion((chat) => chat.sendMessage('', media));
+
+    const nodes = Object.values(result.current.state.nodes);
+    const user = nodes.find((node) => node.role === 'user');
+    const reply = nodes.find((node) => node.role === 'assistant');
+
+    expect(user?.attachments).toEqual([...media]);
+    expect(reply?.content).toContain('clip.mp4');
+    expect(reply?.content).toContain('brief.md');
+    expect(reply?.content).toContain('video');
+    expect(reply?.content).toContain('document');
+    expect(reply?.metadata.status).toBe('completed');
+    expect(result.current.isStreaming).toBe(false);
+  });
+
+  it('includes the user note when files are sent with text', () => {
+    const { result } = streamToCompletion((chat) => chat.sendMessage('Summarise these', media));
+
+    const reply = Object.values(result.current.state.nodes).find(
+      (node) => node.role === 'assistant',
+    );
+    expect(reply?.content).toContain('Summarise these');
+    expect(reply?.content).toContain('clip.mp4');
+  });
+});

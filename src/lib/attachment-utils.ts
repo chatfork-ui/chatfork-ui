@@ -21,10 +21,37 @@ export function safeAttachmentUrl(url: string | undefined): string | null {
   }
 }
 
+/**
+ * Media elements get a tighter allow-list than image/file links: only opaque
+ * `blob:` sources and ordinary HTTP(S) URLs may be handed to `<video>`/`<audio>`.
+ * `data:` is deliberately excluded — a huge inline data URI would bypass the
+ * attachment size guard once decoded by the browser.
+ */
+export function safeMediaAttachmentUrl(url: string | undefined): string | null {
+  if (typeof url !== 'string' || url === '') return null;
+  try {
+    const base = typeof window === 'undefined' ? 'https://localhost' : window.location.href;
+    const parsed = new URL(url, base);
+    if (parsed.protocol === 'blob:' || parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.href;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 /** Wraps a picked or pasted File into a serializable attachment descriptor. */
 export function attachmentFromFile(file: File): Attachment {
   attachmentCounter += 1;
-  const isImage = file.type.startsWith('image/');
+  const mime = file.type.toLowerCase();
+  const type: Attachment['type'] = mime.startsWith('image/')
+    ? 'image'
+    : mime.startsWith('video/')
+      ? 'video'
+      : mime.startsWith('audio/')
+        ? 'audio'
+        : 'file';
   let url = '';
   if (typeof URL.createObjectURL === 'function') {
     try {
@@ -36,8 +63,8 @@ export function attachmentFromFile(file: File): Attachment {
 
   return {
     id: `attachment_${Date.now().toString(36)}_${attachmentCounter.toString(36)}`,
-    name: file.name || (isImage ? 'image.png' : 'file'),
-    type: isImage ? 'image' : 'file',
+    name: file.name || (type === 'image' ? 'image.png' : type),
+    type,
     url,
     ...(Number.isFinite(file.size) ? { size: file.size } : {}),
   };

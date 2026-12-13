@@ -1,7 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, FileText, GitCompareArrows, Pencil, Sparkles } from 'lucide-react';
+import {
+  Check,
+  Copy,
+  FileText,
+  GitCompareArrows,
+  Music2,
+  Pencil,
+  Sparkles,
+  Video,
+} from 'lucide-react';
 import { useAutoResize } from '../../hooks/use-auto-resize';
-import { formatAttachmentSize, safeAttachmentUrl } from '../../lib/attachment-utils';
+import {
+  formatAttachmentSize,
+  safeAttachmentUrl,
+  safeMediaAttachmentUrl,
+} from '../../lib/attachment-utils';
 import { cn } from '../../lib/utils';
 import type { Attachment, BranchInfo, ChatNode } from '../../types/chat';
 import { ArenaCompare } from './arena-compare';
@@ -22,10 +35,13 @@ export interface MessageBubbleProps {
   onPickWinner?: ((nodeId: string) => void) | undefined;
 }
 
-/** One attachment: image thumbnail or file pill; untrusted URLs never reach href/src. */
+const ATTACHMENT_PILL =
+  'flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-[11px] text-neutral-300';
+
+/** One attachment: image thumbnail, native media player, or file pill. Untrusted URLs never reach href/src. */
 function AttachmentItem({ attachment }: { attachment: Attachment }) {
   const url = safeAttachmentUrl(attachment.url);
-  const className = 'flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-[11px] text-neutral-300';
+  const mediaUrl = safeMediaAttachmentUrl(attachment.url);
 
   if (attachment.type === 'image' && url !== null) {
     return (
@@ -41,9 +57,39 @@ function AttachmentItem({ attachment }: { attachment: Attachment }) {
     );
   }
 
+  if (attachment.type === 'video' && mediaUrl !== null) {
+    return (
+      <div className="overflow-hidden rounded-lg border border-white/10 bg-black/40">
+        <video
+          controls
+          preload="metadata"
+          src={mediaUrl}
+          aria-label={attachment.name}
+          className="max-h-56 w-full max-w-xs"
+        />
+      </div>
+    );
+  }
+
+  if (attachment.type === 'audio' && mediaUrl !== null) {
+    return (
+      <div className={ATTACHMENT_PILL}>
+        <Music2 className="size-3.5 shrink-0 text-neutral-400" aria-hidden="true" />
+        <audio
+          controls
+          preload="metadata"
+          src={mediaUrl}
+          aria-label={attachment.name}
+          className="h-8 w-56 max-w-full"
+        />
+      </div>
+    );
+  }
+
+  const Icon = attachment.type === 'video' ? Video : attachment.type === 'audio' ? Music2 : FileText;
   const body = (
     <>
-      <FileText className="size-3.5 shrink-0 text-neutral-400" aria-hidden="true" />
+      <Icon className="size-3.5 shrink-0 text-neutral-400" aria-hidden="true" />
       <span className="max-w-32 truncate">{attachment.name}</span>
       {attachment.size !== undefined && (
         <span className="font-mono text-[10px] text-neutral-600">
@@ -54,11 +100,16 @@ function AttachmentItem({ attachment }: { attachment: Attachment }) {
   );
 
   return url !== null ? (
-    <a href={url} target="_blank" rel="noopener noreferrer" className={cn(className, 'hover:border-indigo-400/40')}>
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn(ATTACHMENT_PILL, 'hover:border-indigo-400/40')}
+    >
       {body}
     </a>
   ) : (
-    <span className={className}>{body}</span>
+    <span className={ATTACHMENT_PILL}>{body}</span>
   );
 }
 

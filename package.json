@@ -1,6 +1,6 @@
 {
   "name": "chatfork-ui",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "private": true,
   "type": "module",
   "description": "A production-grade, zero-lock-in Open-Source AI Chat, Conversation Branching, and Live Artifacts UI Registry.",

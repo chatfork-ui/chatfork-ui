@@ -48,7 +48,8 @@ export function useSimulatedChat(initialState?: ChatTreeState): SimulatedChat {
   const sendMessage = useCallback(
     (content: string, attachments: readonly Attachment[] = []): void => {
       const trimmed = content.trim();
-      if (trimmed === '' || timerRef.current !== null) return;
+      // Attachment-only sends are first-class: the acknowledgement names the files.
+      if ((trimmed === '' && attachments.length === 0) || timerRef.current !== null) return;
 
       const userId = appendMessage(
         activeLeafId,
@@ -60,7 +61,7 @@ export function useSimulatedChat(initialState?: ChatTreeState): SimulatedChat {
       const assistantId = appendMessage(userId, 'assistant', '');
       updateMessage(assistantId, { metadata: { status: 'streaming', model: SIMULATED_MODEL } });
 
-      const response = createDemoResponse(trimmed);
+      const response = createDemoResponse(trimmed, attachments);
       // Reasoning is attached before the first token so the accordion opens while
       // the model "thinks" and folds away the moment status flips to completed.
       if (response.reasoning !== undefined) {

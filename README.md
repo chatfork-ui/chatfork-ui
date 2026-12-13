@@ -44,7 +44,7 @@ ChatFork models a conversation as a **tree**, not a list, and renders generated 
 - **Conversation branching** — editing a message creates a sibling instead of overwriting history. Move between timelines with the `< 1 / 2 >` pill.
 - **Live artifacts** — Claude-style split-screen canvas with Preview/Code tabs, version badges, copy and download.
 - **Copyable inline code** — fenced code blocks in assistant replies get a language header and one-click Copy with checkmark feedback.
-- **Image & file attachments** — file picker, drag-and-drop and clipboard image paste in the composer, removable preview chips, and image thumbnails / file pills inside messages. URLs are allow-listed before reaching `src`/`href`.
+- **Rich attachments** — file picker, drag-and-drop and clipboard image paste; images, video, audio and files get removable chips, and messages render image thumbnails, native `<video>`/`<audio>` players or file pills. Attachment-only sends work with an empty draft, and staged `blob:` URLs are revoked when a chip is removed. URLs are allow-listed before reaching `src`/`href`.
 - **Collapsible reasoning** — an optional `reasoning` trace renders as a `"Thought for X.Xs"` accordion above the answer, auto-expanded while streaming and folded away on completion.
 - **Conversation sidebar** — optional collapsible thread rail with New Chat, active-thread highlight and delete action, so a complete multi-thread app ships out of the box.
 - **Live React artifacts** — TSX/JSX code compiles in-browser (Babel + React 19 + Tailwind) inside the opaque-origin iframe; a 12-second watchdog reports missing runtime assets instead of hanging on a shimmer. Python/SQL/JSON stay in the line-numbered code viewer.

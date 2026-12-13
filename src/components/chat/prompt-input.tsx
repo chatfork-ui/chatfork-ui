@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useRef,
   useState,
   type ClipboardEvent,
@@ -51,8 +52,17 @@ export function PromptInput({
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const submitLockRef = useRef(false);
+  const releaseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useAutoResize(textareaRef, draft);
+
+  useEffect(
+    () => () => {
+      if (releaseTimerRef.current !== null) clearTimeout(releaseTimerRef.current);
+    },
+    [],
+  );
 
   const available = commands ?? [];
   const query = draft.trim().toLowerCase();
@@ -113,19 +123,35 @@ export function PromptInput({
   };
 
   const removeAttachment = (id: string): void => {
+    const removed = attachments.find((attachment) => attachment.id === id);
+    // Only staged chips are revoked. On send, ownership moves to the message
+    // bubble, which still needs the blob URL to render its preview.
+    if (removed?.url.startsWith('blob:') === true && typeof URL.revokeObjectURL === 'function') {
+      URL.revokeObjectURL(removed.url);
+    }
     setAttachments((current) => current.filter((attachment) => attachment.id !== id));
     setAttachmentError(null);
   };
 
+  const canSend = draft.trim() !== '' || attachments.length > 0;
+
   const handleSend = (): void => {
-    const value = draft.trim();
-    if ((value === '' && attachments.length === 0) || isStreaming) return;
-    onSend(value, attachments);
+    // `isStreaming` takes over after the host re-renders; the lock covers the
+    // synchronous window where two fast Enter presses would both see stale props.
+    if (submitLockRef.current || isStreaming || !canSend) return;
+    submitLockRef.current = true;
+    onSend(draft.trim(), attachments);
     setDraft('');
     setAttachments([]);
     setAttachmentError(null);
     setActiveIndex(0);
     setPaletteOpen(false);
+    // A host that does not stream must not stay locked forever. Once the next
+    // task runs, the `isStreaming` prop is the only guard we need.
+    if (releaseTimerRef.current !== null) clearTimeout(releaseTimerRef.current);
+    releaseTimerRef.current = setTimeout(() => {
+      submitLockRef.current = false;
+    }, 0);
   };
 
   const pickCommand = (command: SlashCommand): void => {
@@ -340,7 +366,7 @@ export function PromptInput({
               type="button"
               aria-label="Send message"
               onClick={handleSend}
-              disabled={draft.trim() === '' && attachments.length === 0}
+              disabled={!canSend}
               className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500 text-white transition-colors hover:bg-indigo-400 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-neutral-600"
             >
               <ArrowUp className="size-4" aria-hidden="true" />

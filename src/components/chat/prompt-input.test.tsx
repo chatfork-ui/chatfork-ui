@@ -8,7 +8,19 @@ import {
 } from './prompt-input';
 
 // Vitest runs with globals: false, so RTL auto-cleanup must be registered explicitly.
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  Reflect.deleteProperty(URL, 'createObjectURL');
+  Reflect.deleteProperty(URL, 'revokeObjectURL');
+});
+
+function installObjectUrls(url = 'blob:http://localhost/staged') {
+  const create = vi.fn(() => url);
+  const revoke = vi.fn();
+  Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: create });
+  Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: revoke });
+  return { create, revoke };
+}
 
 const brief: Attachment = {
   id: 'a1',
@@ -108,5 +120,97 @@ describe('PromptInput attachments', () => {
     expect(list.textContent).toContain('file-0.txt');
     expect(list.textContent).not.toContain(`file-${MAX_ATTACHMENT_COUNT}.txt`);
     expect(screen.getByRole('alert').textContent).toContain(`${MAX_ATTACHMENT_COUNT} files`);
+  });
+});
+
+describe('PromptInput submission', () => {
+  it('sends an attachment-only message by clicking Send with an empty draft', () => {
+    const { onSend } = renderInput({ initialAttachments: [brief] });
+    const send = screen.getByRole('button', { name: 'Send message' });
+    expect(send.getAttribute('disabled')).toBeNull();
+
+    fireEvent.click(send);
+
+    expect(onSend).toHaveBeenCalledTimes(1);
+    const [content, attachments] = onSend.mock.calls[0] as [string, Attachment[]];
+    expect(content).toBe('');
+    expect(attachments.map((item) => item.name)).toEqual(['product-brief.md']);
+  });
+
+  it('sends an attachment-only message with the Enter key', () => {
+    const { onSend } = renderInput({ initialAttachments: [brief] });
+
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Message input' }), { key: 'Enter' });
+
+    expect(onSend).toHaveBeenCalledTimes(1);
+    expect(onSend.mock.calls[0]?.[0]).toBe('');
+  });
+
+  it('ignores rapid duplicate Enter presses and clicks', () => {
+    const { onSend } = renderInput({ initialAttachments: [brief] });
+    const textarea = screen.getByRole('textbox', { name: 'Message input' });
+
+    fireEvent.change(textarea, { target: { value: 'Review this' } });
+    fireEvent.keyDown(textarea, { key: 'Enter' });
+    fireEvent.keyDown(textarea, { key: 'Enter' });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    expect(onSend).toHaveBeenCalledTimes(1);
+  });
+
+  it('never submits while the host is streaming', () => {
+    const { onSend } = renderInput({ isStreaming: true, initialAttachments: [brief] });
+
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Message input' }), { key: 'Enter' });
+
+    expect(onSend).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Stop generating' })).toBeTruthy();
+  });
+});
+
+describe('PromptInput media attachments', () => {
+  it('classifies picked video and audio files by MIME type', () => {
+    installObjectUrls();
+    const { onSend } = renderInput();
+
+    fireEvent.change(screen.getByLabelText('File picker'), {
+      target: {
+        files: [
+          new File(['video'], 'demo.mp4', { type: 'video/mp4' }),
+          new File(['audio'], 'theme.mp3', { type: 'audio/mpeg' }),
+        ],
+      },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    const [, attachments] = onSend.mock.calls[0] as [string, Attachment[]];
+    expect(attachments.map((item) => item.type)).toEqual(['video', 'audio']);
+  });
+
+  it('revokes a staged blob URL when its chip is removed before sending', () => {
+    const { revoke } = installObjectUrls();
+    renderInput();
+
+    fireEvent.change(screen.getByLabelText('File picker'), {
+      target: { files: [new File(['clip'], 'demo.mp4', { type: 'video/mp4' })] },
+    });
+    expect(screen.getByRole('list', { name: 'Attachments' }).textContent).toContain('demo.mp4');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove demo.mp4' }));
+
+    expect(revoke).toHaveBeenCalledWith('blob:http://localhost/staged');
+    expect(screen.queryByRole('list', { name: 'Attachments' })).toBeNull();
+  });
+
+  it('keeps a handed-off blob URL alive after sending', () => {
+    const { revoke } = installObjectUrls();
+    renderInput();
+
+    fireEvent.change(screen.getByLabelText('File picker'), {
+      target: { files: [new File(['clip'], 'demo.mp4', { type: 'video/mp4' })] },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    expect(revoke).not.toHaveBeenCalled();
   });
 });

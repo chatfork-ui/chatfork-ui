@@ -35,11 +35,11 @@ export interface Artifact {
   createdAt: number;
 }
 
-/** A user-supplied image or file. `url` may be a blob, data URI or remote URL. */
+/** A user-supplied image, video, audio clip or file. `url` may be a blob, data URI or remote URL. */
 export interface Attachment {
   id: string;
   name: string;
-  type: 'image' | 'file';
+  type: 'image' | 'video' | 'audio' | 'file';
   url: string;
   /** Size in bytes, when known. */
   size?: number;

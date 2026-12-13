@@ -75,6 +75,7 @@ export {
   attachmentFromFile,
   formatAttachmentSize,
   safeAttachmentUrl,
+  safeMediaAttachmentUrl,
 } from '../../lib/attachment-utils';
 export { formatReasoningDuration } from '../../lib/reasoning-utils';
 export { formatConversationTime } from '../../lib/conversation-utils';
