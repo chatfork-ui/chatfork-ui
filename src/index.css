@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Accent presets override these live; the indigo-* utilities map onto them. */
+  --cf-accent-100: oklch(93% 0.034 272.788);
+  --cf-accent-200: oklch(87% 0.065 274.039);
+  --cf-accent-300: oklch(78.5% 0.115 274.713);
+  --cf-accent-400: oklch(67.3% 0.182 276.935);
+  --cf-accent-500: oklch(58.5% 0.233 277.117);
+  --color-indigo-100: var(--cf-accent-100);
+  --color-indigo-200: var(--cf-accent-200);
+  --color-indigo-300: var(--cf-accent-300);
+  --color-indigo-400: var(--cf-accent-400);
+  --color-indigo-500: var(--cf-accent-500);
+}
+
+::selection {
+  background: color-mix(in oklab, var(--cf-accent-400) 35%, transparent);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.15) transparent;
+}

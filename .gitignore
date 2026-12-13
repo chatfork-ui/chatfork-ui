@@ -1,0 +1,15 @@
+# Dependencies and build output
+node_modules
+dist
+coverage
+
+# Local environment / editor noise
+*.local
+.DS_Store
+.env
+.env.*
+!.env.example
+
+# WorkBuddy local agent data: kept on disk, never published
+.workbuddy/
+*.miora

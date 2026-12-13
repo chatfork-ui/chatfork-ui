@@ -1,0 +1,80 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Attachment } from '../../types/chat';
+import { PromptInput } from './prompt-input';
+
+// Vitest runs with globals: false, so RTL auto-cleanup must be registered explicitly.
+afterEach(cleanup);
+
+const brief: Attachment = {
+  id: 'a1',
+  name: 'product-brief.md',
+  type: 'file',
+  url: '',
+  size: 2480,
+};
+
+function renderInput(overrides: Partial<Parameters<typeof PromptInput>[0]> = {}) {
+  const onSend = vi.fn();
+  const result = render(
+    <PromptInput onSend={onSend} onStop={vi.fn()} isStreaming={false} {...overrides} />,
+  );
+  return { ...result, onSend };
+}
+
+describe('PromptInput attachments', () => {
+  it('shows removable preview chips for pre-filled attachments', () => {
+    renderInput({ initialAttachments: [brief] });
+
+    const list = screen.getByRole('list', { name: 'Attachments' });
+    expect(list.textContent).toContain('product-brief.md');
+    expect(list.textContent).toContain('2 KB');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove product-brief.md' }));
+    expect(screen.queryByRole('list', { name: 'Attachments' })).toBeNull();
+  });
+
+  it('adds files from the picker and sends them with the message', () => {
+    const { onSend } = renderInput({ initialAttachments: [brief] });
+    const file = new File(['data'], 'schema.sql', { type: 'application/sql' });
+
+    fireEvent.change(screen.getByLabelText('File picker'), { target: { files: [file] } });
+    expect(screen.getByRole('list', { name: 'Attachments' }).textContent).toContain('schema.sql');
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message input' }), {
+      target: { value: 'Review this' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    expect(onSend).toHaveBeenCalledTimes(1);
+    const [content, attachments] = onSend.mock.calls[0] as [string, Attachment[]];
+    expect(content).toBe('Review this');
+    expect(attachments).toHaveLength(2);
+    expect(attachments.map((item) => item.name)).toEqual(['product-brief.md', 'schema.sql']);
+    expect(screen.queryByRole('list', { name: 'Attachments' })).toBeNull();
+  });
+
+  it('accepts pasted clipboard images', () => {
+    renderInput();
+    const image = new File(['png'], 'pasted.png', { type: 'image/png' });
+
+    fireEvent.paste(screen.getByRole('textbox', { name: 'Message input' }), {
+      clipboardData: {
+        items: [{ kind: 'file', type: 'image/png', getAsFile: () => image }],
+      },
+    });
+
+    expect(screen.getByRole('list', { name: 'Attachments' }).textContent).toContain('pasted.png');
+  });
+
+  it('accepts dropped files', () => {
+    renderInput();
+    const file = new File(['data'], 'dropped.json', { type: 'application/json' });
+
+    fireEvent.drop(screen.getByRole('textbox', { name: 'Message input' }), {
+      dataTransfer: { types: ['Files'], files: [file] },
+    });
+
+    expect(screen.getByRole('list', { name: 'Attachments' }).textContent).toContain('dropped.json');
+  });
+});

@@ -1,0 +1,91 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { ChatNode } from '../../types/chat';
+import { MessageBubble } from './message-bubble';
+
+// Vitest runs with globals: false, so RTL auto-cleanup must be registered explicitly.
+afterEach(cleanup);
+
+function assistant(content: string): ChatNode {
+  return {
+    id: 'a1',
+    parentId: 'u1',
+    childrenIds: [],
+    role: 'assistant',
+    content,
+    createdAt: 2,
+    metadata: { status: 'completed' },
+  };
+}
+
+function renderBubble(node: ChatNode) {
+  return render(
+    <MessageBubble
+      node={node}
+      branchInfo={null}
+      isActiveArtifact={false}
+      onSelectArtifact={vi.fn()}
+      onEditAndBranch={vi.fn()}
+      onSwitchBranch={vi.fn()}
+    />,
+  );
+}
+
+describe('MessageBubble', () => {
+  it('renders fenced code with a copy button and checkmark feedback', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+
+    renderBubble(assistant('Run this:\n\n```bash\nnpm run build\n```\n\nThen ship it.'));
+
+    expect(screen.getByText('bash')).toBeTruthy();
+    expect(screen.getByText('npm run build')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy code' }));
+
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith('npm run build'));
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeTruthy();
+  });
+
+  it('keeps plain assistant prose without a copy button', () => {
+    renderBubble(assistant('Just a normal answer.'));
+
+    expect(screen.getByText('Just a normal answer.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Copy code' })).toBeNull();
+  });
+
+  it('renders image thumbnails and file pills for attached files', () => {
+    const node = assistant('Here is the screenshot.');
+    node.attachments = [
+      { id: 'att1', name: 'shot.png', type: 'image', url: 'data:image/png;base64,aGVsbG8=' },
+      { id: 'att2', name: 'brief.md', type: 'file', url: '', size: 2480 },
+    ];
+
+    renderBubble(node);
+
+    const list = screen.getByRole('list', { name: 'Attachments' });
+    expect(screen.getByRole('img', { name: 'shot.png' })).toBeTruthy();
+    expect(list.textContent).toContain('brief.md');
+    expect(list.textContent).toContain('2 KB');
+    // An empty/untrusted URL must not leak into an href.
+    expect(list.querySelectorAll('a')).toHaveLength(1);
+  });
+
+  it('shows a collapsible reasoning accordion above the answer', () => {
+    const node = assistant('Final answer.');
+    node.reasoning = 'Consider the tree shape first.';
+    node.reasoningDurationMs = 1800;
+
+    renderBubble(node);
+
+    expect(screen.getByText('Thought for 1.8s')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Thought for 1.8s/ }).getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(screen.getByRole('button', { name: /Thought for 1.8s/ }));
+    expect(screen.getByRole('region', { name: 'Assistant reasoning' }).textContent).toContain(
+      'Consider the tree shape first.',
+    );
+  });
+});
