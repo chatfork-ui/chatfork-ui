@@ -14,6 +14,8 @@ export interface SimulatedChatOptions {
   autoOpenArtifacts?: boolean | undefined;
   /** Model label written to streamed assistant metadata. */
   model?: string | undefined;
+  /** Custom instructions; when set, the simulated reply acknowledges them. */
+  systemPrompt?: string | undefined;
 }
 
 const TOKEN_INTERVAL_MS = 32;
@@ -35,6 +37,7 @@ export function useSimulatedChat(
   const activeLeafId = tree.state.activeLeafId;
   const autoOpenArtifacts = options?.autoOpenArtifacts ?? true;
   const model = options?.model ?? SIMULATED_MODEL;
+  const systemPrompt = options?.systemPrompt;
 
   const [isStreaming, setIsStreaming] = useState(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -79,7 +82,18 @@ export function useSimulatedChat(
       const assistantId = appendMessage(userId, 'assistant', '');
       updateMessage(assistantId, { metadata: { status: 'streaming', model } });
 
-      const response = createDemoResponse(trimmed, attachments);
+      // The playground has no provider, so a custom system prompt is echoed as a
+      // short acknowledgement instead of silently doing nothing.
+      const custom =
+        systemPrompt !== undefined && systemPrompt.trim() !== '' ? systemPrompt.trim() : null;
+      const base = createDemoResponse(trimmed, attachments);
+      const response =
+        custom !== null
+          ? {
+              ...base,
+              text: `${base.text}\n\n*(Following your custom instructions: “${custom.slice(0, 120)}”)*`,
+            }
+          : base;
       // Reasoning is attached before the first token so the accordion opens while
       // the model "thinks" and folds away the moment status flips to completed.
       if (response.reasoning !== undefined) {
@@ -120,7 +134,7 @@ export function useSimulatedChat(
         updateMessage(assistantId, { content: accumulated });
       }, TOKEN_INTERVAL_MS);
     },
-    [activeLeafId, appendMessage, clearTimer, model, setActiveArtifact, updateMessage],
+    [activeLeafId, appendMessage, clearTimer, model, setActiveArtifact, systemPrompt, updateMessage],
   );
 
   return { ...tree, isStreaming, sendMessage, stopGenerating };

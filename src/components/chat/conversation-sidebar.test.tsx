@@ -118,4 +118,24 @@ describe('ConversationSidebar', () => {
 
     expect(screen.queryByRole('searchbox', { name: 'Search conversations' })).toBeNull();
   });
+
+  it('closes the mobile drawer on backdrop click, Escape and thread selection', () => {
+    const { onToggle, onSelect } = renderSidebar({ isDrawer: true });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close conversation drawer' }));
+    expect(onToggle).toHaveBeenCalledTimes(1);
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onToggle).toHaveBeenCalledTimes(2);
+
+    fireEvent.click(screen.getByTitle('Live React artifacts'));
+    expect(onSelect).toHaveBeenCalledWith('c2');
+    expect(onToggle).toHaveBeenCalledTimes(3);
+  });
+
+  it('keeps the rail open on thread selection outside drawer mode', () => {
+    const { onToggle } = renderSidebar();
+    fireEvent.click(screen.getByTitle('Live React artifacts'));
+    expect(onToggle).not.toHaveBeenCalled();
+  });
 });

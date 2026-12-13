@@ -10,7 +10,7 @@ export interface BranchSwitcherProps {
 /** Compact `< 1 / 2 >` pill shown below a message that has sibling branches. */
 export function BranchSwitcher({ branchInfo, onPrev, onNext }: BranchSwitcherProps) {
   const buttonClass =
-    'flex size-6 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-white/10 hover:text-neutral-100 disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-indigo-400';
+    'flex size-9 min-h-9 min-w-9 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-white/10 hover:text-neutral-100 disabled:cursor-not-allowed disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-indigo-400 lg:size-6 lg:min-h-6 lg:min-w-6';
 
   return (
     <div className="mt-2 inline-flex items-center gap-0.5 rounded-full border border-white/10 bg-white/[0.04] p-0.5">

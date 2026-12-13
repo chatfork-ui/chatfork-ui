@@ -53,6 +53,43 @@ describe('useSimulatedChat attachment replies', () => {
     expect(reply?.content).toContain('clip.mp4');
   });
 
+  it('acknowledges a custom system prompt in streamed replies', () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() =>
+      useSimulatedChat(undefined, { systemPrompt: 'Always answer in haikus.' }),
+    );
+
+    act(() => {
+      result.current.sendMessage('Hello');
+    });
+    act(() => {
+      vi.advanceTimersByTime(30_000);
+    });
+
+    const reply = Object.values(result.current.state.nodes).find(
+      (node) => node.role === 'assistant',
+    );
+    expect(reply?.content).toContain('Always answer in haikus.');
+    expect(reply?.metadata.status).toBe('completed');
+  });
+
+  it('leaves the default system prompt unacknowledged', () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useSimulatedChat());
+
+    act(() => {
+      result.current.sendMessage('Hello');
+    });
+    act(() => {
+      vi.advanceTimersByTime(30_000);
+    });
+
+    const reply = Object.values(result.current.state.nodes).find(
+      (node) => node.role === 'assistant',
+    );
+    expect(reply?.content).not.toContain('Following your custom instructions');
+  });
+
   it('honours the configured model and autoOpenArtifacts=false', () => {
     vi.useFakeTimers();
     const { result } = renderHook(() =>

@@ -7,8 +7,16 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { ArrowDown, Sparkles } from 'lucide-react';
-import type { QuickAction, SlashCommand } from '../../lib/demo-responses';
+import {
+  ArrowDown,
+  Braces,
+  FileArchive,
+  Layers3,
+  Lightbulb,
+  Sparkles,
+  type LucideIcon,
+} from 'lucide-react';
+import { SLASH_COMMANDS, type QuickAction, type SlashCommand } from '../../lib/demo-responses';
 import type { Artifact, Attachment, BranchInfo, ChatNode } from '../../types/chat';
 import { MessageBubble } from './message-bubble';
 import { PromptInput } from './prompt-input';
@@ -17,6 +25,57 @@ import { PromptInput } from './prompt-input';
 const ArtifactPanel = lazy(() =>
   import('./artifact-panel').then((module) => ({ default: module.ArtifactPanel })),
 );
+
+/** Linear-inspired first-run grid; each card maps to a real slash command. */
+function WelcomeGrid({
+  onStart,
+}: {
+  onStart: (prompt: string) => void;
+}) {
+  return (
+    <div className="mx-auto flex w-full max-w-2xl flex-col items-center px-1 pt-10 sm:pt-16">
+      <span className="flex size-11 items-center justify-center rounded-2xl border border-indigo-400/25 bg-indigo-500/10 text-indigo-300">
+        <Sparkles className="size-5" aria-hidden="true" />
+      </span>
+      <h1 className="mt-5 text-center text-xl font-semibold tracking-tight text-neutral-100 sm:text-2xl">
+        What should we build?
+      </h1>
+      <p className="mt-2 max-w-md text-center text-sm leading-6 text-neutral-500">
+        Branch any reply, run artifacts in a live sandbox and watch the tree grow. Pick a
+        starter to see it in action.
+      </p>
+
+      <div className="mt-8 grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
+        {STARTERS.map((starter) => {
+          const Icon = starter.icon;
+          return (
+            <button
+              key={starter.id}
+              type="button"
+              onClick={() => onStart(starter.prompt)}
+              className="group flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-4 text-left transition-colors hover:border-indigo-400/40 hover:bg-white/[0.05] focus-visible:outline-2 focus-visible:outline-indigo-400"
+            >
+              <span
+                className={`flex size-9 shrink-0 items-center justify-center rounded-lg border ${starter.tone}`}
+              >
+                <Icon className="size-4" aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-medium text-neutral-100">{starter.title}</span>
+                <span className="mt-1 block text-xs leading-5 text-neutral-500">
+                  {starter.description}
+                </span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-6 text-center text-[11px] text-neutral-600">
+        Or type <span className="font-mono text-indigo-300">/</span> for the full command palette.
+      </p>
+    </div>
+  );
+}
 
 export interface ChatWorkspaceProps {
   thread: readonly ChatNode[];
@@ -47,7 +106,56 @@ export interface ChatWorkspaceProps {
   onPickWinner?: ((nodeId: string) => void) | undefined;
   /** Forwarded to message bubbles so the tok/s badge can be hidden live. */
   showTokenMetrics?: boolean | undefined;
+  /** Selected model shown as a subtle composer pill. */
+  modelLabel?: string | undefined;
+  /** Adds a "custom instructions" hint to the composer pill. */
+  hasCustomSystemPrompt?: boolean | undefined;
 }
+
+/** Ready-made first prompts for an empty thread; ids map 1:1 to slash commands. */
+interface StarterCard {
+  id: string;
+  title: string;
+  description: string;
+  prompt: string;
+  icon: LucideIcon;
+  tone: string;
+}
+
+const STARTERS: readonly StarterCard[] = [
+  {
+    id: 'code',
+    title: 'Interactive React Component',
+    description: 'Compile a live card with preview, code and diff',
+    prompt: '/artifact-code',
+    icon: Braces,
+    tone: 'text-indigo-300 bg-indigo-500/15 border-indigo-400/25',
+  },
+  {
+    id: 'project',
+    title: 'Multi-File App + ZIP',
+    description: 'Generate three files and download the bundle',
+    prompt: '/project',
+    icon: FileArchive,
+    tone: 'text-emerald-300 bg-emerald-500/15 border-emerald-400/25',
+  },
+  {
+    id: 'reasoning',
+    title: 'Reasoning Trace Demo',
+    description: 'Watch a collapsible thinking trace stream in',
+    prompt: '/reasoning',
+    icon: Lightbulb,
+    tone: 'text-amber-300 bg-amber-500/15 border-amber-400/25',
+  },
+  {
+    id: 'svg',
+    title: 'SVG Vector Artwork',
+    description: 'Design a logo with a transparency grid',
+    prompt: '/artifact-svg',
+    icon: Layers3,
+    tone: 'text-violet-300 bg-violet-500/15 border-violet-400/25',
+  },
+];
 
 /** Distance from the bottom (px) within which the feed is considered "pinned". */
 const PIN_THRESHOLD = 80;
@@ -75,6 +183,8 @@ export function ChatWorkspace({
   getNode,
   onPickWinner,
   showTokenMetrics = true,
+  modelLabel,
+  hasCustomSystemPrompt = false,
 }: ChatWorkspaceProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [isPinned, setIsPinned] = useState(true);
@@ -131,9 +241,13 @@ export function ChatWorkspace({
           <div ref={scrollRef} onScroll={handleScroll} className="min-h-0 flex-1 overflow-y-auto">
             <div className="mx-auto w-full max-w-3xl space-y-6 px-6 py-8">
               {thread.length === 0 ? (
-                <p className="pt-16 text-center text-sm text-neutral-600">
-                  Start the conversation, or type <span className="font-mono text-indigo-300">/</span> for a command.
-                </p>
+                <WelcomeGrid
+                  onStart={(prompt) => {
+                    const command = SLASH_COMMANDS.find((item) => item.prompt === prompt);
+                    if (command !== undefined && onCommand !== undefined) onCommand(command);
+                    else onSend(prompt, []);
+                  }}
+                />
               ) : (
                 thread.map((node) => (
                   <MessageBubble
@@ -165,7 +279,7 @@ export function ChatWorkspace({
             </button>
           )}
 
-          {quickActions !== undefined && quickActions.length > 0 && (
+          {quickActions !== undefined && quickActions.length > 0 && thread.length > 0 && (
             <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 pb-2">
               <div className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-2">
                 <span className="text-[11px] text-neutral-600">Try next</span>
@@ -192,6 +306,8 @@ export function ChatWorkspace({
             commands={commands}
             onCommand={onCommand}
             initialAttachments={initialAttachments}
+            modelLabel={modelLabel}
+            hasCustomSystemPrompt={hasCustomSystemPrompt}
           />
         </section>
 

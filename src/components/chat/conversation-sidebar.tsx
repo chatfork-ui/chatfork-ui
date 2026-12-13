@@ -1,5 +1,12 @@
-import { useMemo, useState } from 'react';
-import { MessageSquarePlus, PanelLeftClose, PanelLeftOpen, Search, Trash2, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  MessageSquarePlus,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { formatConversationTime } from '../../lib/conversation-utils';
 import { cn } from '../../lib/utils';
 
@@ -19,6 +26,8 @@ export interface ConversationSidebarProps {
   onSelect: (id: string) => void;
   onNew: () => void;
   onDelete?: ((id: string) => void) | undefined;
+  /** Slide-over drawer mode for narrow screens; Escape and backdrop close it. */
+  isDrawer?: boolean | undefined;
   className?: string | undefined;
 }
 
@@ -31,9 +40,25 @@ export function ConversationSidebar({
   onSelect,
   onNew,
   onDelete,
+  isDrawer = false,
   className,
 }: ConversationSidebarProps) {
   const [query, setQuery] = useState('');
+  const drawerRef = useRef<HTMLElement>(null);
+  const isOpenDrawer = isDrawer && isOpen;
+
+  useEffect(() => {
+    if (!isOpenDrawer) return;
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onToggle();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    drawerRef.current?.focus();
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpenDrawer, onToggle]);
 
   const filtered = useMemo(() => {
     const trimmed = query.trim().toLowerCase();
@@ -48,27 +73,45 @@ export function ConversationSidebar({
   }, [conversations, query]);
 
   return (
-    <aside
-      aria-label="Conversation history"
-      className={cn(
-        'flex shrink-0 flex-col overflow-hidden border-r border-white/10 bg-neutral-950/60 transition-[width] duration-300 ease-in-out',
-        isOpen ? 'w-60' : 'w-12',
-        className,
-      )}
-    >
-      <div className={cn('flex h-12 shrink-0 items-center gap-1 px-2', isOpen ? 'justify-between' : 'justify-center')}>
-        {isOpen && <span className="text-[11px] font-semibold uppercase tracking-widest text-neutral-500">Chats</span>}
+    <>
+      {isOpenDrawer && (
         <button
           type="button"
-          aria-label={isOpen ? 'Collapse conversations' : 'Expand conversations'}
-          aria-expanded={isOpen}
-          title={isOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+          aria-label="Close conversation drawer"
           onClick={onToggle}
-          className="flex size-8 items-center justify-center rounded-lg text-neutral-400 transition-colors hover:bg-white/5 hover:text-neutral-100 focus-visible:outline-2 focus-visible:outline-indigo-400"
-        >
-          {isOpen ? <PanelLeftClose className="size-4" aria-hidden="true" /> : <PanelLeftOpen className="size-4" aria-hidden="true" />}
-        </button>
-      </div>
+          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
+        />
+      )}
+      <aside
+        ref={drawerRef}
+        tabIndex={isOpenDrawer ? -1 : undefined}
+        aria-label="Conversation history"
+        className={cn(
+          'flex shrink-0 flex-col overflow-hidden border-r border-white/10 bg-neutral-950/60 transition-[width] duration-300 ease-in-out',
+          isDrawer
+            ? cn(
+                'fixed inset-y-0 left-0 z-50 w-[min(18rem,85vw)] shadow-2xl shadow-black/50 lg:static lg:z-auto lg:shadow-none',
+                isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
+              )
+            : isOpen
+              ? 'w-60'
+              : 'w-12',
+          className,
+        )}
+      >
+        <div className={cn('flex h-12 shrink-0 items-center gap-1 px-2', isOpen ? 'justify-between' : 'justify-center')}>
+          {isOpen && <span className="text-[11px] font-semibold uppercase tracking-widest text-neutral-500">Chats</span>}
+          <button
+            type="button"
+            aria-label={isOpenDrawer ? 'Close conversations' : isOpen ? 'Collapse conversations' : 'Expand conversations'}
+            aria-expanded={isOpen}
+            title={isOpenDrawer ? 'Close sidebar' : isOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+            onClick={onToggle}
+            className="flex size-9 min-h-9 min-w-9 items-center justify-center rounded-lg text-neutral-400 transition-colors hover:bg-white/5 hover:text-neutral-100 focus-visible:outline-2 focus-visible:outline-indigo-400 lg:size-8 lg:min-h-8 lg:min-w-8"
+          >
+            {isOpen ? <PanelLeftClose className="size-4" aria-hidden="true" /> : <PanelLeftOpen className="size-4" aria-hidden="true" />}
+          </button>
+        </div>
 
       {isOpen && (
         <div className="relative px-2 pb-2">
@@ -124,7 +167,10 @@ export function ConversationSidebar({
                   type="button"
                   aria-current={active ? 'page' : undefined}
                   title={conversation.title}
-                  onClick={() => onSelect(conversation.id)}
+                  onClick={() => {
+                    onSelect(conversation.id);
+                    if (isOpenDrawer) onToggle();
+                  }}
                   className={cn(
                     'w-full rounded-lg px-2.5 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-indigo-400',
                     isOpen ? 'pr-8' : 'flex justify-center px-1',
@@ -151,7 +197,7 @@ export function ConversationSidebar({
                     aria-label={`Delete conversation ${conversation.title}`}
                     title="Delete conversation"
                     onClick={() => onDelete(conversation.id)}
-                    className="absolute right-1 top-2 flex size-6 items-center justify-center rounded text-neutral-600 transition-colors hover:bg-rose-500/10 hover:text-rose-300 focus-visible:outline-2 focus-visible:outline-rose-400"
+                    className="absolute right-1 top-2 flex size-9 min-h-9 min-w-9 items-center justify-center rounded text-neutral-600 transition-colors hover:bg-rose-500/10 hover:text-rose-300 focus-visible:outline-2 focus-visible:outline-rose-400 lg:size-6 lg:min-h-6 lg:min-w-6"
                   >
                     <Trash2 className="size-3.5" aria-hidden="true" />
                   </button>
@@ -166,6 +212,7 @@ export function ConversationSidebar({
           </p>
         )}
       </nav>
-    </aside>
+      </aside>
+    </>
   );
 }

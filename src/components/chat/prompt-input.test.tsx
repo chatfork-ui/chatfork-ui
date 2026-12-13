@@ -83,6 +83,22 @@ describe('PromptInput attachments', () => {
     expect(screen.getByRole('list', { name: 'Attachments' }).textContent).toContain('pasted.png');
   });
 
+  it('shows the active model pill and custom-instruction marker', () => {
+    render(
+      <PromptInput
+        onSend={vi.fn()}
+        onStop={vi.fn()}
+        isStreaming={false}
+        modelLabel="claude-3-7-sonnet"
+        hasCustomSystemPrompt
+      />,
+    );
+
+    const pill = screen.getByLabelText('Active model');
+    expect(pill.textContent).toContain('claude-3-7-sonnet');
+    expect(pill.title).toBe('Using a custom system prompt');
+  });
+
   it('accepts dropped files', () => {
     renderInput();
     const file = new File(['data'], 'dropped.json', { type: 'application/json' });

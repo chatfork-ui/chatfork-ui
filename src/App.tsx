@@ -4,7 +4,10 @@ import {
   Copy,
   GitBranch,
   GitFork,
+  MoreHorizontal,
   Moon,
+  PanelLeft,
+  PanelLeftClose,
   RotateCcw,
   Settings,
   Share2,
@@ -17,9 +20,12 @@ import { ThemeCustomizer } from './components/chat/theme-customizer';
 import { useAccentTheme } from './hooks/use-accent-theme';
 import { useChatSettings } from './hooks/use-chat-settings';
 import { useColorMode } from './hooks/use-color-mode';
+import { useIsDesktop } from './hooks/use-is-desktop';
+import { useMediaQuery } from './hooks/use-media-query';
 import { useSimulatedChat } from './hooks/use-simulated-chat';
-import type { AccentPresetId } from './lib/accent-presets';
-import type { ChatSettings } from './lib/chat-settings';
+import { createEmptyTree } from './hooks/use-chat-tree';
+import { ACCENT_PRESETS, getAccentPreset, type AccentPresetId } from './lib/accent-presets';
+import { DEFAULT_CHAT_SETTINGS, type ChatSettings } from './lib/chat-settings';
 import type { ColorMode } from './lib/color-mode';
 import { countBranches } from './lib/branch-layout';
 import {
@@ -106,6 +112,8 @@ interface TopBarProps {
   onAccentChange: (id: AccentPresetId) => void;
   colorMode: ColorMode;
   onToggleColorMode: () => void;
+  sidebarOpen: boolean;
+  onToggleSidebar: () => void;
 }
 
 /** Finished-product chrome: brand, accent picker, install command, repository link and demo reset. */
@@ -120,11 +128,16 @@ function TopBar({
   onAccentChange,
   colorMode,
   onToggleColorMode,
+  sidebarOpen,
+  onToggleSidebar,
 }: TopBarProps) {
   const [copied, setCopied] = useState(false);
   const [shared, setShared] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const shareTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isCompact = useMediaQuery('(max-width: 767px)');
 
   useEffect(
     () => () => {
@@ -133,6 +146,24 @@ function TopBar({
     },
     [],
   );
+
+  useEffect(() => {
+    if (!isCompact || !moreOpen) return;
+    const onPointerDown = (event: PointerEvent): void => {
+      if (event.target instanceof Node && !moreRef.current?.contains(event.target)) {
+        setMoreOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') setMoreOpen(false);
+    };
+    window.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isCompact, moreOpen]);
 
   const handleCopy = async (): Promise<void> => {
     try {
@@ -151,6 +182,122 @@ function TopBar({
     if (shareTimer.current !== null) clearTimeout(shareTimer.current);
     shareTimer.current = setTimeout(() => setShared(false), 1600);
   };
+
+  // Compact header keeps four controls: brand, sidebar toggle, Install CLI and More.
+  if (isCompact) {
+    const menuItem =
+      'flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs text-neutral-200 transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-indigo-400';
+    return (
+      <header className="flex shrink-0 items-center gap-2 border-b border-white/10 px-3 py-2">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-indigo-400/25 bg-indigo-500/10 text-indigo-300">
+          <GitBranch className="size-4" aria-hidden="true" />
+        </span>
+        <span className="font-mono text-sm font-semibold tracking-tight text-neutral-100">
+          chatfork-ui
+        </span>
+
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            aria-label={sidebarOpen ? 'Close conversation sidebar' : 'Open conversation sidebar'}
+            aria-expanded={sidebarOpen}
+            onClick={onToggleSidebar}
+            className="flex size-9 min-h-9 min-w-9 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-neutral-300 transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-indigo-400"
+          >
+            {sidebarOpen ? (
+              <PanelLeftClose className="size-4" aria-hidden="true" />
+            ) : (
+              <PanelLeft className="size-4" aria-hidden="true" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            aria-label="Copy install command"
+            title={INSTALL_COMMAND}
+            onClick={handleCopy}
+            className="flex h-9 min-h-9 items-center gap-1.5 rounded-lg bg-indigo-500 px-3 text-xs font-semibold text-[#ffffff] transition-colors hover:bg-indigo-400 focus-visible:outline-2 focus-visible:outline-indigo-400"
+          >
+            {copied ? <Check className="size-3.5" aria-hidden="true" /> : <Terminal className="size-3.5" aria-hidden="true" />}
+            {copied ? 'Copied!' : 'Install CLI'}
+          </button>
+
+          <div ref={moreRef} className="relative">
+            <button
+              type="button"
+              aria-label="More options"
+              aria-haspopup="menu"
+              aria-expanded={moreOpen}
+              onClick={() => setMoreOpen((open) => !open)}
+              className="flex size-9 min-h-9 min-w-9 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-neutral-300 transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-indigo-400"
+            >
+              <MoreHorizontal className="size-4" aria-hidden="true" />
+            </button>
+
+            {moreOpen && (
+              <div
+                role="menu"
+                aria-label="More options"
+                className="absolute right-0 top-11 z-50 w-60 rounded-xl border border-white/10 bg-neutral-900/97 p-1.5 shadow-2xl shadow-black/50 backdrop-blur-xl"
+              >
+                <div className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-widest text-neutral-500">
+                  Theme
+                </div>
+                <div className="flex items-center gap-1.5 px-3 pb-2">
+                  {ACCENT_PRESETS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={accent === preset.id}
+                      aria-label={`${preset.label} accent`}
+                      title={preset.label}
+                      onClick={() => onAccentChange(preset.id)}
+                      className="size-7 rounded-full ring-1 ring-white/20 transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-indigo-400"
+                      style={{ backgroundColor: getAccentPreset(preset.id).swatch }}
+                    />
+                  ))}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    aria-label={colorMode === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+                    onClick={onToggleColorMode}
+                    className="ml-auto flex size-7 items-center justify-center rounded-full border border-white/10 text-neutral-300 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-indigo-400"
+                  >
+                    {colorMode === 'light' ? <Moon className="size-3.5" aria-hidden="true" /> : <Sun className="size-3.5" aria-hidden="true" />}
+                  </button>
+                </div>
+                <div className="my-1 border-t border-white/10" />
+                <button type="button" role="menuitem" className={menuItem} onClick={() => { setMoreOpen(false); onOpenTreeMap(); }}>
+                  <GitFork className="size-4 text-neutral-500" aria-hidden="true" /> Tree Map
+                  <span className="ml-auto font-mono text-[10px] text-neutral-500">{branchCount}</span>
+                </button>
+                <button type="button" role="menuitem" className={menuItem} onClick={() => { setMoreOpen(false); onOpenSettings(); }}>
+                  <Settings className="size-4 text-neutral-500" aria-hidden="true" /> Settings
+                </button>
+                <button type="button" role="menuitem" className={menuItem} onClick={() => { setMoreOpen(false); void handleShare(); }}>
+                  <Share2 className="size-4 text-neutral-500" aria-hidden="true" /> {shared ? 'Copied!' : 'Share'}
+                </button>
+                <button type="button" role="menuitem" className={menuItem} onClick={() => { setMoreOpen(false); onReset(); }}>
+                  <RotateCcw className="size-4 text-neutral-500" aria-hidden="true" /> Reset Demo
+                </button>
+                <a
+                  role="menuitem"
+                  href={REPOSITORY_URL}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className={menuItem}
+                  onClick={() => setMoreOpen(false)}
+                >
+                  <GitHubMark /> GitHub
+                </a>
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
+    );
+  }
 
   return (
     <header className="flex shrink-0 items-center gap-3 border-b border-white/10 px-4 py-2.5 sm:px-6">
@@ -288,6 +435,8 @@ interface PlaygroundProps {
   onSelectConversation: (id: string) => void;
   onNewChat: () => void;
   onDeleteConversation: (id: string) => void;
+  isDrawerSidebar: boolean;
+  startEmpty: boolean;
 }
 
 function Playground({
@@ -307,13 +456,16 @@ function Playground({
   onSelectConversation,
   onNewChat,
   onDeleteConversation,
+  isDrawerSidebar,
+  startEmpty,
 }: PlaygroundProps) {
   // Lazy seed: one fresh tree per playground mount, which is how "Reset Demo" works.
-  // A decoded share link takes precedence over the default welcome thread.
-  const [seed] = useState(() => initialState ?? createWelcomeState());
+  // A decoded share link takes precedence; a new chat starts with the starter grid.
+  const [seed] = useState(() => initialState ?? (startEmpty ? createEmptyTree() : createWelcomeState()));
   const chat = useSimulatedChat(seed, {
     autoOpenArtifacts: settings.autoOpenArtifacts,
     model: settings.model,
+    systemPrompt: settings.systemPrompt,
   });
   const [treeMapOpen, setTreeMapOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -368,6 +520,7 @@ function Playground({
             onSelect={onSelectConversation}
             onNew={onNewChat}
             onDelete={onDeleteConversation}
+            isDrawer={isDrawerSidebar}
           />
         }
         header={
@@ -382,6 +535,8 @@ function Playground({
             onAccentChange={onAccentChange}
             colorMode={colorMode}
             onToggleColorMode={onToggleColorMode}
+            sidebarOpen={sidebarOpen}
+            onToggleSidebar={onToggleSidebar}
           />
         }
         thread={chat.activeThread}
@@ -397,6 +552,8 @@ function Playground({
         getNode={(nodeId) => chat.state.nodes[nodeId]}
         onPickWinner={chat.setActiveLeaf}
         showTokenMetrics={settings.showTokenMetrics}
+        modelLabel={settings.model}
+        hasCustomSystemPrompt={settings.systemPrompt !== DEFAULT_CHAT_SETTINGS.systemPrompt}
         commands={SLASH_COMMANDS}
         onCommand={(command: SlashCommand) => chat.sendMessage(command.prompt)}
         quickActions={QUICK_ACTIONS}
@@ -464,11 +621,19 @@ export function App() {
   // Preferences live here too, so clearing history and resetting never lose them.
   const { settings, update: updateSettings, clearHistory } = useChatSettings();
   // Thread list lives above the keyed playground so switching chats keeps the list.
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  // A drawer starts closed on small screens; a rail starts open on desktop.
+  const isDesktop = useIsDesktop();
+  const [sidebarOpen, setSidebarOpen] = useState(
+    () => typeof window === 'undefined' || typeof window.matchMedia !== 'function'
+      ? true
+      : window.matchMedia('(min-width: 1024px)').matches,
+  );
+  const isDrawerSidebar = !isDesktop;
   const [conversations, setConversations] = useState<ConversationSummary[]>(() => [
     ...INITIAL_CONVERSATIONS,
   ]);
   const [activeConversationId, setActiveConversationId] = useState('demo-current');
+  const [startEmpty, setStartEmpty] = useState(false);
 
   // A shared link is decoded once after mount; a valid tree replaces the seed via
   // the keyed remount below. Invalid hashes are ignored without disturbing the demo.
@@ -482,7 +647,8 @@ export function App() {
     };
   }, []);
 
-  const resetPlayground = useCallback((): void => {
+  const resetPlayground = useCallback((empty = false): void => {
+    setStartEmpty(empty);
     setSharedState(null);
     if (typeof window !== 'undefined') {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -504,13 +670,12 @@ export function App() {
       ...current,
     ]);
     setActiveConversationId(id);
-    resetPlayground();
+    resetPlayground(true);
   }, [resetPlayground]);
 
   const handleSelectConversation = useCallback(
     (id: string): void => {
       setActiveConversationId(id);
-      setSidebarOpen(true);
       if (id !== activeConversationId) resetPlayground();
     },
     [activeConversationId, resetPlayground],
@@ -543,6 +708,8 @@ export function App() {
       onSelectConversation={handleSelectConversation}
       onNewChat={handleNewChat}
       onDeleteConversation={handleDeleteConversation}
+      isDrawerSidebar={isDrawerSidebar}
+      startEmpty={startEmpty}
     />
   );
 }

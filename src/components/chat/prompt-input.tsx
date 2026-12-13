@@ -31,6 +31,10 @@ export interface PromptInputProps {
   onCommand?: ((command: SlashCommand) => void) | undefined;
   /** Pre-filled chips, e.g. a demo attachment or a restored draft. */
   initialAttachments?: readonly Attachment[] | undefined;
+  /** Active model shown as a subtle pill above the textarea. */
+  modelLabel?: string | undefined;
+  /** Shows a custom-instructions dot on the model pill. */
+  hasCustomSystemPrompt?: boolean | undefined;
 }
 
 /** Floating glass composer with attachments, auto-grow textarea, slash palette and Send/Stop. */
@@ -41,6 +45,8 @@ export function PromptInput({
   commands,
   onCommand,
   initialAttachments,
+  modelLabel,
+  hasCustomSystemPrompt = false,
 }: PromptInputProps) {
   const [draft, setDraft] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -234,6 +240,21 @@ export function PromptInput({
         {isDragging && (
           <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-indigo-500/10 text-xs font-medium text-indigo-200">
             Drop files to attach
+          </div>
+        )}
+
+        {modelLabel !== undefined && !isDragging && (
+          <div className="flex items-center gap-2 px-2 pt-1">
+            <span
+              aria-label="Active model"
+              title={hasCustomSystemPrompt ? 'Using a custom system prompt' : 'Selected model'}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] text-neutral-400"
+            >
+              {hasCustomSystemPrompt && (
+                <span className="size-1.5 rounded-full bg-indigo-400" aria-hidden="true" />
+              )}
+              {modelLabel}
+            </span>
           </div>
         )}
 

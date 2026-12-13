@@ -36,7 +36,7 @@ export function useAccentTheme(mode: ColorMode = 'dark'): AccentTheme {
     for (const shade of ACCENT_SHADES) {
       const reference =
         mode === 'light' && shade === '100'
-          ? `color-mix(in oklab, var(--cf-accent-100) 45%, white)`
+          ? `color-mix(in oklab, var(--cf-accent-500) 55%, black)`
           : mode === 'light' && (shade === '200' || shade === '300')
             ? `color-mix(in oklab, var(--cf-accent-500) ${shade === '200' ? '78' : '90'}%, black)`
             : `var(--cf-accent-${shade})`;

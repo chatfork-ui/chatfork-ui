@@ -131,6 +131,32 @@ describe('ChatWorkspace', () => {
     expect(screen.queryByRole('listbox', { name: 'Slash commands' })).toBeNull();
   });
 
+  it('shows a four-card welcome grid for an empty thread and sends the picked starter', () => {
+    const onSend = vi.fn();
+    render(
+      <ChatWorkspace
+        thread={[]}
+        activeArtifact={null}
+        getBranchInfo={() => null}
+        isStreaming={false}
+        onSend={onSend}
+        onStop={() => undefined}
+        onSelectArtifact={vi.fn()}
+        onCloseArtifact={vi.fn()}
+        onEditAndBranch={vi.fn()}
+        onSwitchBranch={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('What should we build?')).toBeTruthy();
+    const cards = screen.getAllByRole('button', { name: /Interactive React Component|Multi-File App \+ ZIP|Reasoning Trace Demo|SVG Vector Artwork/ });
+    expect(cards).toHaveLength(4);
+
+    fireEvent.click(screen.getByRole('button', { name: /Multi-File App \+ ZIP/ }));
+    expect(onSend).toHaveBeenCalledWith('/project', []);
+    expect(screen.queryByText('What should we build?')).toBeTruthy();
+  });
+
   it('stops streaming on Escape when no overlay or field owns the key', () => {
     const onStop = vi.fn();
     render(

@@ -58,12 +58,15 @@ ChatFork models a conversation as a **tree**, not a list, and renders generated 
 - **Artifact version history & diff** — revisions bump `v1 → v2` and keep `previousContent`; a GitHub-style unified **Diff** tab shows `+added / −removed` with a pure LCS engine. Bundles snapshot `previousFiles` per revision.
 - **Model arena** — assistant replies with sibling branches get an inline **Arena Compare** toggle: two columns with model and `tok/s`, plus **Pick Winner** to switch the active branch.
 - **Conversation Tree Map** — an interactive node graph with active-path highlighting and keyboard focus trapping/restoration; click any node to jump straight to that branch, or download the graph with **Export JSON**.
+- **Light & dark mode** — a Sun/Moon toggle with `localStorage` persistence and system-preference fallback. One root attribute remaps the entire neutral ramp; accents stay vivid in both themes, with text shades darkened on light surfaces.
+- **Instant conversation search** — filter the thread rail by title or preview text as you type, with a clear button and an empty state.
 - **Live accent customizer** — a Palette popover with five presets (Indigo, Emerald, Violet, Rose, Monochrome) applied through CSS custom properties, plus a one-click CSS snippet copy.
 - **Chat Settings modal** — an accessible `⚙️` dialog (Escape, focus trap, focus restoration) with Model & Instructions and Interface & Data tabs. Model, system prompt, temperature, auto-open artifacts and `tok/s` visibility persist to `localStorage` and apply live; clearing local history needs an explicit confirmation and keeps your preferences.
 - **AI-agent ready** — `/llms.txt` and `/SKILL.md` let Cursor, Claude Code, Windsurf and OpenCode install and wire the registry autonomously.
 - **Streaming-first** — token-by-token content updates, a pulsing cursor, `model` / `tok/s` metadata, and Stop generating (button or `Escape` when no dialog/popover is open).
 - **Smart auto-scroll** — sticks to the bottom during streaming unless you scroll away; a floating button brings you back.
-- **Responsive split layout** — a true side-by-side flex split on desktop (`lg:flex-row`) that compresses the chat column, and a spring-animated overlay drawer on mobile.
+- **Responsive split layout** — a true side-by-side flex split on desktop (`lg:flex-row`) that compresses the chat column; on small screens the conversation rail becomes an accessible slide-over drawer (backdrop, Escape and selection all close it) and the header collapses to brand, sidebar toggle, Install CLI and a `More` menu. Touch targets stay ≥36 px.
+- **New-chat starter grid** — an empty thread opens a Linear-inspired four-card grid (React component, multi-file ZIP, reasoning trace, SVG artwork) wired to real slash commands.
 - **Strict TypeScript** — `strict`, `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`, zero `any`, React 19 Compiler-clean.
 
 ---

@@ -35,6 +35,8 @@ export {
 } from '../../hooks/use-chat-tree';
 export { useAccentTheme, type AccentTheme } from '../../hooks/use-accent-theme';
 export { useColorMode, type ColorModeController } from '../../hooks/use-color-mode';
+export { useMediaQuery } from '../../hooks/use-media-query';
+export { useIsDesktop } from '../../hooks/use-is-desktop';
 export { useChatSettings, type ChatSettingsController } from '../../hooks/use-chat-settings';
 export {
   CHAT_MODELS,
