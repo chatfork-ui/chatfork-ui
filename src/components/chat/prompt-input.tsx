@@ -367,7 +367,7 @@ export function PromptInput({
               aria-label="Send message"
               onClick={handleSend}
               disabled={!canSend}
-              className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500 text-white transition-colors hover:bg-indigo-400 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-neutral-600"
+              className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500 text-[#ffffff] transition-colors hover:bg-indigo-400 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-neutral-600"
             >
               <ArrowUp className="size-4" aria-hidden="true" />
             </button>

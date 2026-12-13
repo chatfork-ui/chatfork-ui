@@ -313,7 +313,7 @@ export function SettingsModal({
                           type="button"
                           aria-label="Confirm clear history"
                           onClick={confirmClearHistory}
-                          className="rounded-lg bg-rose-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-rose-400 focus-visible:outline-2 focus-visible:outline-rose-300"
+                          className="rounded-lg bg-rose-500 px-3 py-1.5 text-xs font-medium text-[#ffffff] transition-colors hover:bg-rose-400 focus-visible:outline-2 focus-visible:outline-rose-300"
                         >
                           Yes, clear everything
                         </button>

@@ -34,6 +34,7 @@ export {
   type UseChatTreeResult,
 } from '../../hooks/use-chat-tree';
 export { useAccentTheme, type AccentTheme } from '../../hooks/use-accent-theme';
+export { useColorMode, type ColorModeController } from '../../hooks/use-color-mode';
 export { useChatSettings, type ChatSettingsController } from '../../hooks/use-chat-settings';
 export {
   CHAT_MODELS,
@@ -45,6 +46,16 @@ export {
   saveChatSettings,
   type ChatSettings,
 } from '../../lib/chat-settings';
+export {
+  COLOR_MODE_ATTRIBUTE,
+  COLOR_MODE_KEY,
+  LIGHT_PREFERENCE_QUERY,
+  loadColorMode,
+  parseColorMode,
+  saveColorMode,
+  systemPrefersLight,
+  type ColorMode,
+} from '../../lib/color-mode';
 export {
   createLocalStorageAdapter,
   createMemoryAdapter,

@@ -7,6 +7,37 @@ afterEach(() => {
   localStorage.clear();
 });
 
+describe('App color mode wiring', () => {
+  it('toggles the palette attribute from the top bar', async () => {
+    // jsdom reports a light system preference; force dark for a deterministic start.
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => true,
+    })) as typeof window.matchMedia;
+
+    try {
+      render(<App />);
+      expect(document.documentElement.getAttribute('data-color-mode')).toBe('dark');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Switch to light mode' }));
+      expect(document.documentElement.getAttribute('data-color-mode')).toBe('light');
+      expect(localStorage.getItem('chatforkColorMode')).toBe('light');
+      expect(await screen.findByRole('button', { name: 'Switch to dark mode' })).toBeTruthy();
+    } finally {
+      window.matchMedia = original;
+      document.documentElement.removeAttribute('data-color-mode');
+      document.documentElement.style.removeProperty('color-scheme');
+    }
+  });
+});
+
 describe('App settings wiring', () => {
   it('opens the lazy settings modal and applies token metrics live', async () => {
     render(<App />);

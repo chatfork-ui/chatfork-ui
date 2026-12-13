@@ -17,6 +17,34 @@
   --color-indigo-500: var(--cf-accent-500);
 }
 
+/*
+ * Light mode remaps the neutral ramp the whole UI is written against:
+ * neutral-950 is the page canvas, neutral-900 raised surfaces, and 100–600
+ * are text. Reversing the ramp means every surface flips from one rule.
+ * `--color-white` becomes ink so the many `white/x` hairlines and washes read
+ * as subtle dark strokes on paper; literal-white spots opt out with `[#fff]`.
+ */
+:root[data-color-mode='light'] {
+  color-scheme: light;
+
+  --color-neutral-50: oklch(0.985 0.002 270);
+  --color-neutral-100: oklch(0.24 0.006 285);
+  --color-neutral-200: oklch(0.34 0.006 285);
+  --color-neutral-300: oklch(0.46 0.006 285);
+  --color-neutral-400: oklch(0.55 0.008 285);
+  --color-neutral-500: oklch(0.63 0.008 285);
+  --color-neutral-600: oklch(0.71 0.008 285);
+  --color-neutral-700: oklch(0.88 0.004 285);
+  --color-neutral-800: oklch(0.95 0.003 285);
+  --color-neutral-900: oklch(0.985 0.002 285);
+  --color-neutral-950: oklch(1 0 0);
+  --color-white: oklch(0.22 0.006 285);
+}
+
+:root[data-color-mode='light'] * {
+  scrollbar-color: rgb(0 0 0 / 0.2) transparent;
+}
+
 ::selection {
   background: color-mix(in oklab, var(--cf-accent-400) 35%, transparent);
 }

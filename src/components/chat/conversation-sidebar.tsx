@@ -1,4 +1,5 @@
-import { MessageSquarePlus, PanelLeftClose, PanelLeftOpen, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { MessageSquarePlus, PanelLeftClose, PanelLeftOpen, Search, Trash2, X } from 'lucide-react';
 import { formatConversationTime } from '../../lib/conversation-utils';
 import { cn } from '../../lib/utils';
 
@@ -32,6 +33,20 @@ export function ConversationSidebar({
   onDelete,
   className,
 }: ConversationSidebarProps) {
+  const [query, setQuery] = useState('');
+
+  const filtered = useMemo(() => {
+    const trimmed = query.trim().toLowerCase();
+    if (trimmed === '') return conversations;
+    return conversations.filter((conversation) => {
+      const preview = conversation.preview ?? '';
+      return (
+        conversation.title.toLowerCase().includes(trimmed) ||
+        preview.toLowerCase().includes(trimmed)
+      );
+    });
+  }, [conversations, query]);
+
   return (
     <aside
       aria-label="Conversation history"
@@ -55,6 +70,34 @@ export function ConversationSidebar({
         </button>
       </div>
 
+      {isOpen && (
+        <div className="relative px-2 pb-2">
+          <Search
+            className="pointer-events-none absolute left-4 top-1/2 size-3.5 -translate-y-1/2 text-neutral-500"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            aria-label="Search conversations"
+            placeholder="Search chats…"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            className="h-9 w-full rounded-lg border border-white/10 bg-neutral-950/60 pl-8 pr-8 text-xs text-neutral-200 outline-none transition-colors placeholder:text-neutral-600 focus:border-indigo-400 [&::-webkit-search-cancel-button]:hidden"
+          />
+          {query !== '' && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              title="Clear search"
+              onClick={() => setQuery('')}
+              className="absolute right-3 top-1/2 flex size-5 -translate-y-1/2 items-center justify-center rounded text-neutral-500 transition-colors hover:bg-white/10 hover:text-neutral-200 focus-visible:outline-2 focus-visible:outline-indigo-400"
+            >
+              <X className="size-3" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
+
       <div className={cn('px-2 pb-2', !isOpen && 'flex justify-center')}>
         <button
           type="button"
@@ -73,7 +116,7 @@ export function ConversationSidebar({
 
       <nav aria-label="Conversations" className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
         <ul className="space-y-1">
-          {conversations.map((conversation) => {
+          {filtered.map((conversation) => {
             const active = conversation.id === activeId;
             return (
               <li key={conversation.id} className="relative">
@@ -117,6 +160,11 @@ export function ConversationSidebar({
             );
           })}
         </ul>
+        {filtered.length === 0 && (
+          <p className="px-2.5 py-6 text-center text-[11px] leading-5 text-neutral-600">
+            No chats match “{query.trim()}”.
+          </p>
+        )}
       </nav>
     </aside>
   );

@@ -38,7 +38,7 @@ function PreviewFrame({ srcDoc, title, iframeRef, className }: PreviewFrameProps
       srcDoc={srcDoc}
       sandbox="allow-scripts"
       referrerPolicy="no-referrer"
-      className={cn('h-full w-full border-0 bg-white', className)}
+      className={cn('h-full w-full border-0 bg-[#ffffff]', className)}
     />
   );
 }
@@ -127,7 +127,7 @@ export function ArtifactSandbox({ artifact, onFixError, className }: ArtifactSan
               'absolute top-3 right-3 z-10 flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium backdrop-blur transition-colors',
               showGrid
                 ? 'border-indigo-400/40 bg-indigo-500/15 text-indigo-200'
-                : 'border-black/10 bg-white/80 text-neutral-600 hover:bg-white',
+                : 'border-black/10 bg-[#ffffff]/80 text-neutral-600 hover:bg-[#ffffff]',
             )}
           >
             <Grid2x2 className="size-3.5" aria-hidden="true" />

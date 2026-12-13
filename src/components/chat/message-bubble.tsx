@@ -249,7 +249,7 @@ export function MessageBubble({
                 <button
                   type="button"
                   onClick={saveEdit}
-                  className="rounded-lg bg-indigo-500 px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-indigo-400"
+                  className="rounded-lg bg-indigo-500 px-2.5 py-1 text-xs font-medium text-[#ffffff] transition-colors hover:bg-indigo-400"
                 >
                   Save &amp; Branch
                 </button>

@@ -82,4 +82,40 @@ describe('ConversationSidebar', () => {
 
     expect(screen.queryByRole('button', { name: /Delete conversation/ })).toBeNull();
   });
+
+  it('filters conversations by title as the user types', () => {
+    renderSidebar();
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search conversations' }), {
+      target: { value: 'REACT' },
+    });
+
+    expect(screen.getByTitle('Live React artifacts')).toBeTruthy();
+    expect(screen.queryByTitle('Playground tour')).toBeNull();
+  });
+
+  it('filters conversations by preview text and shows a clear empty state', () => {
+    const { onSelect } = renderSidebar();
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search conversations' }), {
+      target: { value: 'pricing card' },
+    });
+    expect(screen.getByTitle('Live React artifacts')).toBeTruthy();
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search conversations' }), {
+      target: { value: 'no such chat' },
+    });
+    expect(screen.getByText(/No chats match/)).toBeTruthy();
+    expect(screen.queryByTitle('Live React artifacts')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect(screen.getByTitle('Playground tour')).toBeTruthy();
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('hides the search field in the collapsed rail', () => {
+    renderSidebar({ isOpen: false });
+
+    expect(screen.queryByRole('searchbox', { name: 'Search conversations' })).toBeNull();
+  });
 });

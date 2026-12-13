@@ -4,9 +4,11 @@ import {
   Copy,
   GitBranch,
   GitFork,
+  Moon,
   RotateCcw,
   Settings,
   Share2,
+  Sun,
   Terminal,
 } from 'lucide-react';
 import { ChatWorkspace } from './components/chat/chat-workspace';
@@ -14,9 +16,11 @@ import { ConversationSidebar, type ConversationSummary } from './components/chat
 import { ThemeCustomizer } from './components/chat/theme-customizer';
 import { useAccentTheme } from './hooks/use-accent-theme';
 import { useChatSettings } from './hooks/use-chat-settings';
+import { useColorMode } from './hooks/use-color-mode';
 import { useSimulatedChat } from './hooks/use-simulated-chat';
 import type { AccentPresetId } from './lib/accent-presets';
 import type { ChatSettings } from './lib/chat-settings';
+import type { ColorMode } from './lib/color-mode';
 import { countBranches } from './lib/branch-layout';
 import {
   breakPricingComponent,
@@ -100,6 +104,8 @@ interface TopBarProps {
   branchCount: number;
   accent: AccentPresetId;
   onAccentChange: (id: AccentPresetId) => void;
+  colorMode: ColorMode;
+  onToggleColorMode: () => void;
 }
 
 /** Finished-product chrome: brand, accent picker, install command, repository link and demo reset. */
@@ -112,6 +118,8 @@ function TopBar({
   branchCount,
   accent,
   onAccentChange,
+  colorMode,
+  onToggleColorMode,
 }: TopBarProps) {
   const [copied, setCopied] = useState(false);
   const [shared, setShared] = useState(false);
@@ -165,6 +173,21 @@ function TopBar({
 
       <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
         <ThemeCustomizer value={accent} onChange={onAccentChange} />
+
+        <button
+          type="button"
+          aria-label={colorMode === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+          title={colorMode === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+          aria-pressed={colorMode === 'light'}
+          onClick={onToggleColorMode}
+          className="flex size-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-neutral-300 transition-colors hover:bg-white/10 hover:text-neutral-100 focus-visible:outline-2 focus-visible:outline-indigo-400"
+        >
+          {colorMode === 'light' ? (
+            <Moon className="size-3.5" aria-hidden="true" />
+          ) : (
+            <Sun className="size-3.5" aria-hidden="true" />
+          )}
+        </button>
 
         <button
           type="button"
@@ -252,6 +275,8 @@ interface PlaygroundProps {
   onReset: () => void;
   accent: AccentPresetId;
   onAccentChange: (id: AccentPresetId) => void;
+  colorMode: ColorMode;
+  onToggleColorMode: () => void;
   settings: ChatSettings;
   onSettingsChange: (patch: Partial<ChatSettings>) => void;
   onClearHistory: () => void;
@@ -269,6 +294,8 @@ function Playground({
   onReset,
   accent,
   onAccentChange,
+  colorMode,
+  onToggleColorMode,
   settings,
   onSettingsChange,
   onClearHistory,
@@ -353,6 +380,8 @@ function Playground({
             branchCount={countBranches(chat.state)}
             accent={accent}
             onAccentChange={onAccentChange}
+            colorMode={colorMode}
+            onToggleColorMode={onToggleColorMode}
           />
         }
         thread={chat.activeThread}
@@ -429,8 +458,9 @@ const INITIAL_CONVERSATIONS: readonly ConversationSummary[] = [
 export function App() {
   const [session, setSession] = useState(0);
   const [sharedState, setSharedState] = useState<ChatTreeState | null>(null);
-  // Owned above the keyed playground so "Reset Demo" keeps the chosen accent.
-  const accent = useAccentTheme();
+  // Owned above the keyed playground so "Reset Demo" keeps theme preferences.
+  const colorMode = useColorMode();
+  const accent = useAccentTheme(colorMode.mode);
   // Preferences live here too, so clearing history and resetting never lose them.
   const { settings, update: updateSettings, clearHistory } = useChatSettings();
   // Thread list lives above the keyed playground so switching chats keeps the list.
@@ -499,6 +529,8 @@ export function App() {
       key={`${session}-${sharedState === null ? 'seed' : 'shared'}`}
       accent={accent.presetId}
       onAccentChange={accent.setPresetId}
+      colorMode={colorMode.mode}
+      onToggleColorMode={colorMode.toggle}
       settings={settings}
       onSettingsChange={updateSettings}
       onClearHistory={handleClearHistory}
