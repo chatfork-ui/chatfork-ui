@@ -7,7 +7,7 @@
 ## Install
 
 ```bash
-npx shadcn@latest add https://chatfork-ui.vercel.app/r/chatfork-ui.json
+npx shadcn@latest add https://chatfork-ui.github.io/chatfork-ui/r/chatfork-ui.json
 ```
 
 Adds `framer-motion`, `lucide-react`, `clsx`, `tailwind-merge`. Requires React 19, Tailwind CSS v4 and strict TypeScript. Registry item type: `registry:block`. All files keep relative imports under `src/types`, `src/hooks`, `src/lib`, `src/components/chat`.
@@ -174,7 +174,7 @@ Keyboard behavior: `Escape` stops streaming only when no dialog, popover or text
 
 ## Optional docs
 
-- [SKILL.md](https://chatfork-ui.vercel.app/SKILL.md): step-by-step agent skill for installing and wiring the registry.
+- [SKILL.md](https://chatfork-ui.github.io/chatfork-ui/SKILL.md): step-by-step agent skill for installing and wiring the registry.
 - [README.md](https://github.com/chatfork-ui/chatfork-ui): full feature list, architecture and development scripts.
 - [docs/database-schema.sql](https://github.com/chatfork-ui/chatfork-ui/blob/main/docs/database-schema.sql): reference SQL schema and server route.
-- [registry item](https://chatfork-ui.vercel.app/r/chatfork-ui.json): shadcn-compatible `registry:block` manifest.
+- [registry item](https://chatfork-ui.github.io/chatfork-ui/r/chatfork-ui.json): shadcn-compatible `registry:block` manifest.

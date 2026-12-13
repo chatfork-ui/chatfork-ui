@@ -70,7 +70,7 @@ ChatFork models a conversation as a **tree**, not a list, and renders generated 
 One command, no account required:
 
 ```bash
-npx shadcn@latest add https://chatfork-ui.vercel.app/r/chatfork-ui.json
+npx shadcn@latest add https://chatfork-ui.github.io/chatfork-ui/r/chatfork-ui.json
 ```
 
 The registry item is a `registry:block` that installs `src/types/chat.ts`, `src/hooks/*`, `src/lib/*` and `src/components/chat/*`, and adds `framer-motion`, `lucide-react`, `clsx` and `tailwind-merge` as dependencies. Files keep their relative imports, so targets preserve the folder layout.
@@ -340,7 +340,7 @@ ChatFork ships two discovery files at the site root so coding agents can install
 | `/llms.txt` | Concise project overview, install command, engine API, adapter snippet and the `<artifact>` protocol |
 | `/SKILL.md` | Step-by-step agent skill with frontmatter, wiring rules, guardrails and verification steps |
 
-Point your agent at either file, or add `https://chatfork-ui.vercel.app/llms.txt` as a documentation source in Cursor, Claude Code, Windsurf or OpenCode. Both describe the same three-step path: `npx shadcn@latest add …` → `useChatTree` + `ChatWorkspace` → `streamToChatTree` with `<artifact>` tags.
+Point your agent at either file, or add `https://chatfork-ui.github.io/chatfork-ui/llms.txt` as a documentation source in Cursor, Claude Code, Windsurf or OpenCode. Both describe the same three-step path: `npx shadcn@latest add …` → `useChatTree` + `ChatWorkspace` → `streamToChatTree` with `<artifact>` tags.
 
 **Security note:** the sandboxed iframe grants `allow-scripts` but never `allow-same-origin`. Adding both would let generated code reach the host origin — don't.
 

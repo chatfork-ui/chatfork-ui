@@ -24,7 +24,7 @@ import { cn } from './lib/utils';
 import { buildShareUrl, decodeTreeFromHash } from './lib/url-share';
 import type { ChatNode, ChatTreeState } from './types/chat';
 
-const REGISTRY_URL = 'https://chatfork-ui.vercel.app/r/chatfork-ui.json';
+const REGISTRY_URL = 'https://chatfork-ui.github.io/chatfork-ui/r/chatfork-ui.json';
 const INSTALL_COMMAND = `npx shadcn@latest add ${REGISTRY_URL}`;
 const REPOSITORY_URL = 'https://github.com/chatfork-ui/chatfork-ui';
 

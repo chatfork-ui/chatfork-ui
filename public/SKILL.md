@@ -20,7 +20,7 @@ Add a production-grade branching chat workspace with live artifacts to a React a
 ## 1. Install
 
 ```bash
-npx shadcn@latest add https://chatfork-ui.vercel.app/r/chatfork-ui.json
+npx shadcn@latest add https://chatfork-ui.github.io/chatfork-ui/r/chatfork-ui.json
 ```
 
 This is a `registry:block`: it writes `src/types/chat.ts`, `src/hooks/*`, `src/lib/*`, `src/components/chat/*` and installs `framer-motion`, `lucide-react`, `clsx`, `tailwind-merge`. Relative imports are preserved, so keep the folder layout. If tasks are configured, ensure CSS uses `@import "tailwindcss"` and TS strict mode with `exactOptionalPropertyTypes`.
